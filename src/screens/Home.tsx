@@ -106,6 +106,13 @@ export function Home({ unreadMessages = 0 }: { unreadMessages?: number }) {
           color: "text-purple-400",
           onSelect: soon(t("home.menu.entrainement", "Entraînement"), "5"),
         },
+        {
+          id: "famille",
+          label: t("familyChat.title", "Ma famille"),
+          icon: ICONS.Users,
+          color: "text-emerald-400",
+          onSelect: () => navigate("familyChat"),
+        },
         chat,
       ];
     }

@@ -91,7 +91,7 @@ portés en phase 5. La structure de navigation, elle, est complète.
 5. Une dimension sélectionnée affiche « contenu disponible en phase 5 ».
 6. Vidéo de fond, sélecteur de langue et déconnexion accessibles.
 
-### Phase 3 — Espace Famille (première moitié ✅, suite au tour suivant)
+### Phase 3 — Espace Famille ✅ FAITE
 
 - [x] Inscrire un enfant (instance Firebase **secondaire** : la session du parent
       n'est jamais remplacée — `src/lib/family.ts`)
@@ -99,23 +99,31 @@ portés en phase 5. La structure de navigation, elle, est complète.
 - [x] Choisir un enfant existant + générer un code de rattachement
       (`src/lib/familyLinks.ts`)
 - [x] Saisir un code de rattachement (second parent)
-- [x] Écran Espace Famille + entrée « Familles » dans les menus adultes
+- [x] Chat familial : salon, envoi, réception temps réel, séparateurs de date,
+      liste des membres (`src/lib/familyChat.ts`, `FamilyChatPage.tsx`)
+- [x] Inviter un adulte : **lien cliquable** (sans code à saisir) + code de
+      secours, révocation (`src/lib/sponsors.ts`)
+- [x] Adhérer par lien (`?join=`) ou par code, avec bandeau de confirmation
+- [x] Le salon n'est préparé que par un parent ayant inscrit des enfants
 - [x] `tsc` et `vite build` passent
-- [ ] Chat familial : salons, envoi, réception, liste des membres
-- [ ] Inviter un adulte : lien cliquable (sans code) + code de secours
-- [ ] Adhérer par lien / par code
-- [ ] Conversation privée depuis la liste des membres
+- [ ] Conversation privée depuis la liste des membres : l'entrée existe, elle
+      sera branchée avec la messagerie (phase 4)
 
 **Vérification runtime (à faire par un testeur)** :
-1. Menu → **Familles** → *Inscrire un enfant* → remplir → le compte est créé
-   **et le parent reste connecté** (point critique).
-2. L'enfant se connecte avec l'e-mail/mot de passe choisis → il arrive sur son
-   menu enfant ; sa fiche porte `isMinor: true`, `role: "child"`, `family_of`.
-3. Parent → *Inscrire un enfant* avec un **second parent** désigné → l'enfant
-   apparaît chez les deux (vérifier `families/{uid}/children` dans la console).
-4. *Rattacher un parent* → choisir un enfant → **code généré** ; depuis l'autre
-   compte parent, saisir ce code → l'enfant est rattaché.
-5. Un code invalide affiche « Code inconnu ou expiré ».
+1. Menu → **Familles** → *Inscrire un enfant* → le compte est créé **et le
+   parent reste connecté** (point critique).
+2. L'enfant se connecte → menu enfant ; sa fiche porte `isMinor: true`,
+   `role: "child"`, `family_of`.
+3. Parent → *Inscrire un enfant* avec un **second parent** → l'enfant apparaît
+   chez les deux.
+4. *Rattacher un parent* → code généré → saisi depuis l'autre compte → enfant
+   rattaché ; un code invalide affiche « Code inconnu ou expiré ».
+5. **Chat familial** : le parent ouvre le salon, écrit, l'enfant répond (temps
+   réel). Les messages affichent le bon nom et un séparateur de date.
+6. **Invitation** : parent → membres → *Créer un lien d'invitation* → copier le
+   lien → l'ouvrir sur un autre appareil/compte adulte → adhésion automatique et
+   bandeau « Vous avez rejoint la famille de … ».
+7. Adhésion par **code** (sans lien) : fonctionne aussi.
 
 ### Phase 4 — Messagerie privée
 

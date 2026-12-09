@@ -7,9 +7,14 @@
  *
  * Voir docs/FEATURES.md pour l'état des phases et les vérifications attendues.
  */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { SessionProvider, useSession } from "./lib/session";
 import { RouterProvider, useRouter, type Screen } from "./lib/router";
+import {
+  consumePendingSponsor,
+  readJoinTokenFromUrl,
+  rememberPendingSponsor,
+} from "./lib/sponsors";
 import { Splash } from "./screens/Splash";
 import { AuthSelect } from "./screens/AuthSelect";
 import { Login } from "./screens/Login";
@@ -21,6 +26,7 @@ import { PathwayMenu } from "./screens/PathwayMenu";
 import { FamilyPage } from "./screens/FamilyPage";
 import { FamilyRegister } from "./screens/FamilyRegister";
 import { FamilyLinkPage } from "./screens/FamilyLinkPage";
+import { FamilyChatPage } from "./screens/FamilyChatPage";
 
 /** Écrans qui exigent une session. */
 const PROTECTED: Screen[] = [
@@ -44,7 +50,6 @@ const PROTECTED: Screen[] = [
 /** Phases restantes : l'écran annonce ce qui arrive. */
 const PHASE_BY_SCREEN: Partial<Record<Screen, string>> = {
   chatPage: "4",
-  familyChat: "3",
   socialPage: "5",
   groupPage: "5",
   countryDetail: "5",
@@ -93,6 +98,8 @@ function ScreenHost({ screen }: { screen: Screen }) {
       return <FamilyRegister />;
     case "familyLink":
       return <FamilyLinkPage />;
+    case "familyChat":
+      return <FamilyChatPage />;
     default: {
       const phase = PHASE_BY_SCREEN[screen] ?? "?";
       const label = LABEL_BY_SCREEN[screen] ?? screen;
@@ -130,9 +137,12 @@ function PhasePlaceholder({ label, phase }: { label: string; phase: string }) {
 }
 
 function Shell() {
-  const { screen } = useRouter();
-  const { status } = useSession();
+  const { screen, navigate } = useRouter();
+  const { status, uid } = useSession();
   const { replace } = useRouter();
+  const [joinNotice, setJoinNotice] = useState<{ ownerName: string } | null>(
+    null,
+  );
 
   // Session perdue (déconnexion, jeton expiré) : on ressort des écrans protégés.
   useEffect(() => {
@@ -141,9 +151,73 @@ function Shell() {
     }
   }, [status, screen, replace]);
 
+  // Lien d'invitation : on mémorise le code de `?join=` puis on nettoie l'URL,
+  // pour qu'un rechargement ne le rejoue pas.
+  useEffect(() => {
+    const token = readJoinTokenFromUrl();
+    if (!token) return;
+    rememberPendingSponsor(token);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("join");
+      window.history.replaceState({}, "", url.toString());
+    } catch {
+      // sans conséquence : le code reste mémorisé
+    }
+  }, []);
+
+  // Dès qu'une session existe, l'invitation mémorisée est consommée une fois.
+  useEffect(() => {
+    if (status !== "signedIn" || !uid) return;
+    void consumePendingSponsor(uid).then((joined) => {
+      if (!joined) return;
+      try {
+        const raw = sessionStorage.getItem("folv2_join_notice");
+        if (raw) {
+          setJoinNotice(JSON.parse(raw) as { ownerName: string });
+          sessionStorage.removeItem("folv2_join_notice");
+        } else {
+          setJoinNotice({ ownerName: "" });
+        }
+      } catch {
+        setJoinNotice({ ownerName: "" });
+      }
+    });
+  }, [status, uid]);
+
   return (
     <div className="relative min-h-[100dvh] w-full overflow-hidden bg-brand-50">
       <ScreenHost screen={screen} />
+
+      {joinNotice && (
+        <div className="pointer-events-none fixed inset-x-0 top-3 z-[120] flex justify-center px-3">
+          <div className="pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl bg-emerald-600 px-4 py-3 text-white shadow-xl">
+            <p className="text-sm font-medium leading-snug">
+              {joinNotice.ownerName
+                ? `Vous avez rejoint la famille de ${joinNotice.ownerName}.`
+                : "Vous avez rejoint la famille."}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setJoinNotice(null);
+                navigate("familyChat");
+              }}
+              className="shrink-0 rounded-lg bg-white/20 px-3 py-1.5 text-xs font-bold hover:bg-white/30"
+            >
+              Voir
+            </button>
+            <button
+              type="button"
+              onClick={() => setJoinNotice(null)}
+              aria-label="Fermer"
+              className="shrink-0 rounded-lg px-2 py-1 text-lg leading-none hover:bg-white/20"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
