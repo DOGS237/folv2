@@ -125,17 +125,31 @@ portés en phase 5. La structure de navigation, elle, est complète.
    bandeau « Vous avez rejoint la famille de … ».
 7. Adhésion par **code** (sans lien) : fonctionne aussi.
 
-### Phase 4 — Messagerie privée
+### Phase 4 — Messagerie privée ✅ FAITE
 
-- [ ] Liste des conversations, non-lus, dernier message
-- [ ] Conversation : envoi, réception temps réel, séparateurs de dates
-- [ ] Répondre (citation)
-- [ ] Bloquer / débloquer / signaler
-- [ ] Recherche dans l'annuaire (adultes uniquement)
-- [ ] Présence en ligne
+- [x] Liste des conversations (aperçu, heure, badge de non-lus), triée par
+      activité (`src/lib/chat.ts`)
+- [x] Conversation : envoi, réception temps réel, séparateurs de date
+- [x] Répondre avec citation
+- [x] Bloquer / débloquer (bannière d'état) et signaler
+- [x] Recherche dans l'annuaire — **réservée aux adultes** ; un compte enfant
+      voit un rappel « discute avec ta famille »
+- [x] Présence en ligne (`src/lib/presence.ts`)
+- [x] Ouverture d'une conversation privée depuis la liste des membres du chat
+      familial
+- [x] Badge de messages non lus sur l'accueil
+- [x] `tsc` et `vite build` passent
+- [ ] Pièces jointes : volontairement désactivées (pas de forfait Blaze)
 
-**Vérification** : deux adultes s'écrivent dans les deux sens ; un enfant écrit
-à un membre du salon familial ; un blocage est respecté.
+**Vérification runtime (à faire par un testeur)** :
+1. Adulte → chat familial → **toucher un membre** → la conversation privée s'ouvre.
+2. Écrire → l'autre répond → réception immédiate, badge de non-lus sur l'accueil.
+3. Répondre à un message : la citation s'affiche au-dessus.
+4. Bloquer : l'envoi est bloqué avec un message clair ; débloquer rétablit.
+5. Signaler : un document apparaît dans `reports`.
+6. Deux comptes adultes quelconques (dont un invité du salon) communiquent dans
+   les deux sens — c'est le défaut historique que cette version doit corriger.
+7. Compte enfant : pas de recherche libre ; discussion via la famille seulement.
 
 ### Phase 5 — Écrans secondaires
 

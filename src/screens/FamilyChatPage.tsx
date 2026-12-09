@@ -32,6 +32,7 @@ import {
 } from "../lib/sponsors";
 import { cn } from "../lib/utils";
 import { isMinorProfile } from "../lib/types";
+import { rememberPrivateChatTarget } from "./ChatPage";
 
 function formatDayLabel(timestamp: unknown): string {
   const date =
@@ -67,7 +68,7 @@ function formatTime(timestamp: unknown): string {
  */
 export function FamilyChatPage() {
   const { t } = useTranslation();
-  const { back, depth } = useRouter();
+  const { back, navigate, depth } = useRouter();
   const { uid, profile } = useSession();
 
   const [rooms, setRooms] = useState<FamilyRoomSummary[]>([]);
@@ -466,15 +467,18 @@ export function FamilyChatPage() {
                 <button
                   key={memberUid}
                   type="button"
-                  onClick={() =>
-                    setNotice(
-                      t(
-                        "familyChat.privateSoon",
-                        "Conversation privée avec {{name}} : disponible en phase 4.",
-                        { name: nameOf(memberUid) },
-                      ),
-                    )
-                  }
+                  onClick={() => {
+                    if (memberUid === uid) return;
+                    // Ouvre la conversation privée : le chat consomme
+                    // l'intention au montage (voir ChatPage).
+                    rememberPrivateChatTarget({
+                      uid: memberUid,
+                      name: nameOf(memberUid),
+                      photoUrl: null,
+                    });
+                    setMembersOpen(false);
+                    navigate("chatPage");
+                  }}
                   className="flex w-full items-center gap-3 py-2.5 text-left"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold uppercase text-white">

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { LogOut } from "lucide-react";
@@ -7,6 +7,7 @@ import { LanguageSwitcher } from "../components/ui/LanguageSwitcher";
 import { useRouter } from "../lib/router";
 import { useSession } from "../lib/session";
 import { savePathway } from "../lib/auth";
+import { subscribeToChats } from "../lib/chat";
 import { isMinorProfile, pathwayOf } from "../lib/types";
 import { ICONS, type RadialEntry } from "../lib/activities";
 
@@ -19,7 +20,7 @@ const LOGO = "https://i.ibb.co/7NXK5W4F/Logo-Icone.png";
  * C'est la structure de l'application existante, avec une navigation à pile :
  * chaque entrée ouvre un écran, et le retour ramène ici.
  */
-export function Home({ unreadMessages = 0 }: { unreadMessages?: number }) {
+export function Home() {
   const { t } = useTranslation();
   const { navigate } = useRouter();
   const { uid, profile, signOut } = useSession();
@@ -33,6 +34,20 @@ export function Home({ unreadMessages = 0 }: { unreadMessages?: number }) {
 
   // Entrées non construites : elles annoncent leur phase au lieu de naviguer.
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Badge de messages non lus (compteur calculé depuis les conversations).
+  const [unreadMessages, setUnreadMessages] = useState(0);
+  useEffect(() => {
+    if (!uid) return;
+    return subscribeToChats(
+      uid,
+      (chats) =>
+        setUnreadMessages(
+          chats.reduce((total, chat) => total + (chat.unread || 0), 0),
+        ),
+      (error) => console.warn("Compteur de non-lus indisponible:", error),
+    );
+  }, [uid]);
 
   const entries = useMemo<RadialEntry[]>(() => {
     const chat: RadialEntry = {

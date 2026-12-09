@@ -27,6 +27,8 @@ import { FamilyPage } from "./screens/FamilyPage";
 import { FamilyRegister } from "./screens/FamilyRegister";
 import { FamilyLinkPage } from "./screens/FamilyLinkPage";
 import { FamilyChatPage } from "./screens/FamilyChatPage";
+import { ChatPage } from "./screens/ChatPage";
+import { startPresence } from "./lib/presence";
 
 /** Écrans qui exigent une session. */
 const PROTECTED: Screen[] = [
@@ -49,7 +51,6 @@ const PROTECTED: Screen[] = [
 
 /** Phases restantes : l'écran annonce ce qui arrive. */
 const PHASE_BY_SCREEN: Partial<Record<Screen, string>> = {
-  chatPage: "4",
   socialPage: "5",
   groupPage: "5",
   countryDetail: "5",
@@ -100,6 +101,8 @@ function ScreenHost({ screen }: { screen: Screen }) {
       return <FamilyLinkPage />;
     case "familyChat":
       return <FamilyChatPage />;
+    case "chatPage":
+      return <ChatPage />;
     default: {
       const phase = PHASE_BY_SCREEN[screen] ?? "?";
       const label = LABEL_BY_SCREEN[screen] ?? screen;
@@ -150,6 +153,12 @@ function Shell() {
       replace("authSelect");
     }
   }, [status, screen, replace]);
+
+  // Présence : annoncée tant que la session est ouverte.
+  useEffect(() => {
+    if (status !== "signedIn" || !uid) return;
+    return startPresence(uid);
+  }, [status, uid]);
 
   // Lien d'invitation : on mémorise le code de `?join=` puis on nettoie l'URL,
   // pour qu'un rechargement ne le rejoue pas.
