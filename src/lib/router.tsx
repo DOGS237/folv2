@@ -33,6 +33,7 @@ export type Screen =
   | "familyRegister"
   | "familyLink"
   | "familyChat"
+  | "dimensionDetail"
   | "chatPage"
   | "countryDetail"
   | "adminReports";

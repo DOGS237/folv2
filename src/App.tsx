@@ -32,6 +32,7 @@ import { GroupPage } from "./screens/GroupPage";
 import { SocialPage } from "./screens/SocialPage";
 import { CountryDetailPage } from "./screens/CountryDetailPage";
 import { AdminReportsPage } from "./screens/AdminReportsPage";
+import { DimensionDetailPage } from "./screens/DimensionDetailPage";
 import { startPresence } from "./lib/presence";
 import { publishMyDirectoryProfile } from "./lib/directory";
 
@@ -105,6 +106,8 @@ function ScreenHost({ screen }: { screen: Screen }) {
       return <FamilyChatPage />;
     case "chatPage":
       return <ChatPage />;
+    case "dimensionDetail":
+      return <DimensionDetailPage />;
     case "groupPage":
       return <GroupPage />;
     case "socialPage":

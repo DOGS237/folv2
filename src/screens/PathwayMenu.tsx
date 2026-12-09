@@ -51,6 +51,23 @@ export function PathwayMenu({ pathway }: { pathway: Pathway }) {
   const { back, depth } = useRouter();
   const config = CONFIG[pathway];
   const [selected, setSelected] = useState<Dimension | null>(null);
+  const { navigate } = useRouter();
+
+  /**
+   * Les parcours Alpha/Oméga ouvrent la dimension (contenu porté depuis
+   * l'application existante). Le parcours enfant n'a pas encore de contenu :
+   * il reste sur la notice explicite.
+   */
+  const openDimension = (dimension: Dimension) => {
+    if (pathway === "minor") {
+      setSelected(dimension);
+      return;
+    }
+    navigate("dimensionDetail", {
+      pathway: pathway === "bio" ? "alpha" : "omega",
+      dimension: dimension.id,
+    });
+  };
 
   return (
     <motion.div
@@ -94,7 +111,7 @@ export function PathwayMenu({ pathway }: { pathway: Pathway }) {
               <button
                 key={dimension.id}
                 type="button"
-                onClick={() => setSelected(dimension)}
+                onClick={() => openDimension(dimension)}
                 className="group flex items-start gap-3 rounded-2xl border border-slate-100 bg-white p-4 text-left shadow-sm transition-all hover:border-gold-400 active:scale-[0.99]"
               >
                 <span

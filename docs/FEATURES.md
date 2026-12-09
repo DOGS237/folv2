@@ -162,10 +162,19 @@ portés en phase 5. La structure de navigation, elle, est complète.
 - [x] Signalement aux champs compatibles (`reportedUid`, `reportedName`,
       `status: "pending"`) : les signalements existants restent traitables
 - [x] `tsc` et `vite build` passent
-- [ ] **Contenus des dimensions** (leçons, quiz, progression des 20 dimensions
-      Alpha/Oméga) et contenus par pays : portage de contenu volumineux
-      (≈ 4 000 lignes dans l'application existante), sans incidence sur
-      l'architecture. À planifier après la livraison.
+- [x] **Contenus des dimensions Alpha/Oméga** : **60 tours portés**
+      (32 Alpha + 28 Oméga), extraits automatiquement de l'application
+      existante (`src/lib/pathwayRoundValues.ts`) et appariés aux libellés déjà
+      traduits. Questionnaire (1 à 3 réponses), scoring par valeurs d'origine,
+      progression **sur le profil** avec les noms de champs historiques
+      (`alpha_parole_round_1_score`…), déverrouillage tour par tour
+      (`src/lib/pathwayContent.ts`, `DimensionDetailPage.tsx`)
+- [ ] Contenus par pays : l'application d'origine n'en fournit pas ; les
+      sections restent annoncées « Bientôt »
+
+Note : les dimensions sans contenu dans l'application d'origine (Travail et
+Finances côté Alpha ; Famille, Finance et Travail côté Oméga) affichent une
+notice explicite au lieu d'un écran vide.
 
 **Vérification runtime (à faire par un testeur)** :
 1. Menu → **Groupe** → Familles / Communauté ; « Entreprise » annonce « Bientôt ».
