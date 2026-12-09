@@ -18,6 +18,9 @@ import { AdultRegister } from "./screens/AdultRegister";
 import { BioZoeSelect } from "./screens/BioZoeSelect";
 import { Home } from "./screens/Home";
 import { PathwayMenu } from "./screens/PathwayMenu";
+import { FamilyPage } from "./screens/FamilyPage";
+import { FamilyRegister } from "./screens/FamilyRegister";
+import { FamilyLinkPage } from "./screens/FamilyLinkPage";
 
 /** Écrans qui exigent une session. */
 const PROTECTED: Screen[] = [
@@ -41,9 +44,6 @@ const PROTECTED: Screen[] = [
 /** Phases restantes : l'écran annonce ce qui arrive. */
 const PHASE_BY_SCREEN: Partial<Record<Screen, string>> = {
   chatPage: "4",
-  familyPage: "3",
-  familyRegister: "3",
-  familyLink: "3",
   familyChat: "3",
   socialPage: "5",
   groupPage: "5",
@@ -87,6 +87,12 @@ function ScreenHost({ screen }: { screen: Screen }) {
       return <PathwayMenu pathway="bio" />;
     case "omegaMenu":
       return <PathwayMenu pathway="zoe" />;
+    case "familyPage":
+      return <FamilyPage />;
+    case "familyRegister":
+      return <FamilyRegister />;
+    case "familyLink":
+      return <FamilyLinkPage />;
     default: {
       const phase = PHASE_BY_SCREEN[screen] ?? "?";
       const label = LABEL_BY_SCREEN[screen] ?? screen;

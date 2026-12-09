@@ -91,20 +91,31 @@ portés en phase 5. La structure de navigation, elle, est complète.
 5. Une dimension sélectionnée affiche « contenu disponible en phase 5 ».
 6. Vidéo de fond, sélecteur de langue et déconnexion accessibles.
 
-### Phase 3 — Espace Famille
+### Phase 3 — Espace Famille (première moitié ✅, suite au tour suivant)
 
-- [ ] Inscrire un enfant (compte créé sans changer la session du parent)
-- [ ] Désigner un second parent à la création
-- [ ] Choisir un enfant existant + générer un code de rattachement
-- [ ] Saisir un code de rattachement (second parent)
+- [x] Inscrire un enfant (instance Firebase **secondaire** : la session du parent
+      n'est jamais remplacée — `src/lib/family.ts`)
+- [x] Désigner un second parent à la création (recherche dans l'annuaire)
+- [x] Choisir un enfant existant + générer un code de rattachement
+      (`src/lib/familyLinks.ts`)
+- [x] Saisir un code de rattachement (second parent)
+- [x] Écran Espace Famille + entrée « Familles » dans les menus adultes
+- [x] `tsc` et `vite build` passent
 - [ ] Chat familial : salons, envoi, réception, liste des membres
 - [ ] Inviter un adulte : lien cliquable (sans code) + code de secours
 - [ ] Adhérer par lien / par code
 - [ ] Conversation privée depuis la liste des membres
 
-**Vérification** : parent → inscrire un enfant → l'enfant se connecte et voit son
-menu ; parent → générer un lien → l'invité ouvre le lien → il entre dans le
-salon ; deux parents voient le même enfant.
+**Vérification runtime (à faire par un testeur)** :
+1. Menu → **Familles** → *Inscrire un enfant* → remplir → le compte est créé
+   **et le parent reste connecté** (point critique).
+2. L'enfant se connecte avec l'e-mail/mot de passe choisis → il arrive sur son
+   menu enfant ; sa fiche porte `isMinor: true`, `role: "child"`, `family_of`.
+3. Parent → *Inscrire un enfant* avec un **second parent** désigné → l'enfant
+   apparaît chez les deux (vérifier `families/{uid}/children` dans la console).
+4. *Rattacher un parent* → choisir un enfant → **code généré** ; depuis l'autre
+   compte parent, saisir ce code → l'enfant est rattaché.
+5. Un code invalide affiche « Code inconnu ou expiré ».
 
 ### Phase 4 — Messagerie privée
 

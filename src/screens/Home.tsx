@@ -154,6 +154,13 @@ export function Home({ unreadMessages = 0 }: { unreadMessages?: number }) {
           color: "text-orange-400",
           onSelect: soon(t("home.menu.cinema", "Ciné FOL"), "5"),
         },
+        {
+          id: "familles",
+          label: t("family.title", "Familles"),
+          icon: ICONS.Users,
+          color: "text-emerald-400",
+          onSelect: () => navigate("familyPage"),
+        },
         chat,
         {
           id: "alpha",
@@ -207,6 +214,13 @@ export function Home({ unreadMessages = 0 }: { unreadMessages?: number }) {
         icon: ICONS.Clapperboard,
         color: "text-orange-400",
         onSelect: soon(t("home.menu.cinema", "Ciné FOL"), "5"),
+      },
+      {
+        id: "familles",
+        label: t("family.title", "Familles"),
+        icon: ICONS.Users,
+        color: "text-emerald-400",
+        onSelect: () => navigate("familyPage"),
       },
       chat,
       {
