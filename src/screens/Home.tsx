@@ -1,31 +1,28 @@
+import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
-import {
-  ChevronRight,
-  LogOut,
-  MessageSquare,
-  ShieldCheck,
-  Sparkles,
-  Users,
-  Heart,
-} from "lucide-react";
+import { LogOut } from "lucide-react";
+import { RadialMenu } from "../components/RadialMenu";
+import { LanguageSwitcher } from "../components/ui/LanguageSwitcher";
 import { useRouter } from "../lib/router";
 import { useSession } from "../lib/session";
 import { savePathway } from "../lib/auth";
-import { firebaseConfig } from "../lib/firebase";
 import { isMinorProfile, pathwayOf } from "../lib/types";
+import { ICONS, type RadialEntry } from "../lib/activities";
+
+const LOGO = "https://i.ibb.co/7NXK5W4F/Logo-Icone.png";
 
 /**
- * Accueil — PLACEHOLDER de la phase 1.
+ * Accueil : menu radial.
  *
- * Il valide ce qui doit l'être à ce stade : la session, le profil, le parcours,
- * et la déconnexion. Les menus réels (radial Bio/Zoé, messagerie, famille…)
- * arrivent aux phases suivantes ; les entrées ci-dessous les annoncent.
+ * Le même composant sert les trois parcours ; seules les entrées changent.
+ * C'est la structure de l'application existante, avec une navigation à pile :
+ * chaque entrée ouvre un écran, et le retour ramène ici.
  */
-export function Home() {
+export function Home({ unreadMessages = 0 }: { unreadMessages?: number }) {
   const { t } = useTranslation();
   const { navigate } = useRouter();
-  const { uid, profile, profileReady, signOut } = useSession();
+  const { uid, profile, signOut } = useSession();
 
   const minor = isMinorProfile(profile);
   const pathway = pathwayOf(profile);
@@ -34,153 +31,283 @@ export function Home() {
     [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||
     t("home.guest", "Voyageur");
 
-  const switchPathway = async () => {
-    if (!uid) return;
-    await savePathway(uid, pathway === "zoe" ? "bio" : "zoe");
-  };
+  // Entrées non construites : elles annoncent leur phase au lieu de naviguer.
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const entries = useMemo<RadialEntry[]>(() => {
+    const chat: RadialEntry = {
+      id: "chat",
+      label: t("home.menu.chat", "Chat"),
+      icon: ICONS.MessageSquare,
+      color: "text-emerald-400",
+      onSelect: () => navigate("chatPage"),
+    };
+
+    const switchPathway = (target: "bio" | "zoe") => async () => {
+      if (uid) await savePathway(uid, target);
+    };
+
+    const soon = (label: string, phase: string) => () =>
+      setNotice(
+        t("phase.contentSoon", "{{label}} — contenu disponible en phase {{phase}}.", {
+          label,
+          phase,
+        }),
+      );
+
+    if (minor || pathway === "minor") {
+      return [
+        {
+          id: "debut",
+          label: t("home.menu.debut", "DÉBUT"),
+          icon: ICONS.Smile,
+          color: "text-amber-400",
+          onSelect: () => navigate("minorMenu"),
+        },
+        {
+          id: "soins",
+          label: t("home.menu.soins", "SOINS"),
+          icon: ICONS.HeartPulse,
+          color: "text-pink-400",
+          onSelect: soon(t("home.menu.soins", "Soins"), "5"),
+        },
+        {
+          id: "provisions",
+          label: t("home.menu.provisions", "PROVISIONS"),
+          icon: ICONS.BookOpen,
+          color: "text-indigo-400",
+          onSelect: soon(t("home.menu.provisions", "Provisions"), "5"),
+        },
+        {
+          id: "parcours",
+          label: t("home.menu.parcours", "PARCOURS"),
+          icon: ICONS.Church,
+          color: "text-yellow-400",
+          onSelect: soon(t("home.menu.parcours", "Parcours"), "5"),
+        },
+        {
+          id: "cinema",
+          label: t("home.menu.cinema", "Ciné FOL"),
+          icon: ICONS.Clapperboard,
+          color: "text-orange-400",
+          onSelect: soon(t("home.menu.cinema", "Ciné FOL"), "5"),
+        },
+        {
+          id: "tresors",
+          label: t("home.menu.tresors", "TRÉSORS"),
+          icon: ICONS.Gem,
+          color: "text-emerald-400",
+          onSelect: soon(t("home.menu.tresors", "Trésors"), "5"),
+        },
+        {
+          id: "entrainement",
+          label: t("home.menu.entrainement", "ENTRAÎNEMENT"),
+          icon: ICONS.Hexagon,
+          color: "text-purple-400",
+          onSelect: soon(t("home.menu.entrainement", "Entraînement"), "5"),
+        },
+        chat,
+      ];
+    }
+
+    if (pathway === "zoe") {
+      return [
+        {
+          id: "omega",
+          label: t("home.menu.omega", "Ωmega"),
+          icon: ICONS.Sparkles,
+          color: "text-gold-400",
+          onSelect: () => navigate("omegaMenu"),
+        },
+        {
+          id: "parole",
+          label: t("home.menu.parole", "Provision"),
+          icon: ICONS.BookOpen,
+          color: "text-slate-200",
+          onSelect: soon(t("home.menu.parole", "Provision"), "5"),
+        },
+        {
+          id: "entrainement",
+          label: t("home.menu.coeur", "Entraînement Ω"),
+          icon: ICONS.HeartPulse,
+          color: "text-red-400",
+          onSelect: soon(t("home.menu.coeur", "Entraînement Ω"), "5"),
+        },
+        {
+          id: "social",
+          label: t("home.menu.social", "Social"),
+          icon: ICONS.MessageCircleHeart,
+          color: "text-pink-400",
+          onSelect: () => navigate("socialPage"),
+        },
+        {
+          id: "groupe",
+          label: t("home.menu.groupe", "Groupe"),
+          icon: ICONS.Users,
+          color: "text-indigo-400",
+          onSelect: () => navigate("groupPage"),
+        },
+        {
+          id: "cinema",
+          label: t("home.menu.cinema", "Ciné FOL"),
+          icon: ICONS.Clapperboard,
+          color: "text-orange-400",
+          onSelect: soon(t("home.menu.cinema", "Ciné FOL"), "5"),
+        },
+        chat,
+        {
+          id: "alpha",
+          label: t("home.menu.alpha", "αlpha"),
+          icon: ICONS.UserCircle,
+          color: "text-blue-400",
+          onSelect: () => void switchPathway("bio")(),
+        },
+      ];
+    }
+
+    return [
+      {
+        id: "alpha",
+        label: t("home.menu.alpha", "αlpha"),
+        icon: ICONS.UserCircle,
+        color: "text-blue-400",
+        onSelect: () => navigate("alphaMenu"),
+      },
+      {
+        id: "parole",
+        label: t("home.menu.parole", "Provision"),
+        icon: ICONS.BookOpen,
+        color: "text-slate-200",
+        onSelect: soon(t("home.menu.parole", "Provision"), "5"),
+      },
+      {
+        id: "dimension",
+        label: t("home.menu.entrainement", "Entraînement α"),
+        icon: ICONS.Hexagon,
+        color: "text-purple-400",
+        onSelect: soon(t("home.menu.entrainement", "Entraînement α"), "5"),
+      },
+      {
+        id: "social",
+        label: t("home.menu.social", "Social"),
+        icon: ICONS.MessageCircleHeart,
+        color: "text-pink-400",
+        onSelect: () => navigate("socialPage"),
+      },
+      {
+        id: "groupe",
+        label: t("home.menu.groupe", "Groupe"),
+        icon: ICONS.Users,
+        color: "text-indigo-400",
+        onSelect: () => navigate("groupPage"),
+      },
+      {
+        id: "cinema",
+        label: t("home.menu.cinema", "Ciné FOL"),
+        icon: ICONS.Clapperboard,
+        color: "text-orange-400",
+        onSelect: soon(t("home.menu.cinema", "Ciné FOL"), "5"),
+      },
+      chat,
+      {
+        id: "zoe",
+        label: t("home.menu.omega", "Ωmega"),
+        icon: ICONS.Sparkles,
+        color: "text-gold-400",
+        onSelect: () => void switchPathway("zoe")(),
+      },
+    ];
+  }, [minor, pathway, navigate, t, uid]);
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="absolute inset-0 overflow-y-auto bg-brand-50"
+      className="absolute inset-0 overflow-hidden bg-[#0b071e]"
     >
-      <div className="w-full max-w-lg mx-auto px-6 py-8 sm:px-10 sm:py-12 space-y-6">
-        <header className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-gold-500">
-              {pathway === "zoe"
-                ? t("home.pathwayZoe", "Zoé — accompagnement spirituel")
-                : t("home.pathwayBio", "Bio — accompagnement bien-être")}
+      {/* Vidéo de fond */}
+      <video
+        className="absolute inset-0 h-full w-full object-cover opacity-60"
+        src="/folZOEBG.mp4"
+        autoPlay
+        muted
+        loop
+        playsInline
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#0b071e]/70 via-[#0b071e]/50 to-[#0b071e]/90" />
+
+      <div className="relative z-10 flex h-full min-h-[100dvh] flex-col">
+        {/* En-tête */}
+        <header className="flex items-start justify-between gap-3 px-5 pt-5">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-gold-400">
+              {minor || pathway === "minor"
+                ? t("minor.badge", "Espace enfant")
+                : pathway === "zoe"
+                  ? t("home.pathwayZoe", "Zoé — accompagnement spirituel")
+                  : t("home.pathwayBio", "Bio — accompagnement bien-être")}
             </p>
-            <h1 className="text-3xl font-display font-medium text-slate-900 mt-1">
-              {t("home.hello", "Bonjour")}, {profileReady ? displayName : "…"}
+            <h1 className="truncate text-lg font-semibold text-white">
+              {t("home.hello", "Bonjour")}, {displayName}
             </h1>
-            {minor && (
-              <span className="inline-flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold uppercase tracking-wider">
-                <ShieldCheck size={13} />
-                {t("home.minorAccount", "Compte enfant")}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {unreadMessages > 0 && (
+              <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                {unreadMessages}
               </span>
             )}
+            <LanguageSwitcher variant="light" />
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="rounded-full border border-white/20 bg-white/10 p-2 text-slate-200 hover:text-rose-300 transition-colors"
+              aria-label={t("common.logout", "Se déconnecter")}
+            >
+              <LogOut size={16} />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="shrink-0 p-2.5 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors"
-            aria-label={t("common.logout", "Se déconnecter")}
-          >
-            <LogOut size={18} />
-          </button>
         </header>
 
-        <section className="space-y-3">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            {t("home.nextSteps", "Prochaines étapes")}
-          </h2>
-          <FutureActivity
-            icon={<MessageSquare size={20} />}
-            title={t("home.chat", "Messagerie")}
-            description={t(
-              "home.chatDesc",
-              "Conversations privées, famille, invitations.",
-            )}
-            phase="4"
-            onClick={() => navigate("chatPage")}
+        {/* Menu radial */}
+        <div className="flex flex-1 items-center justify-center px-4 pb-8">
+          <RadialMenu
+            entries={entries}
+            center={
+              <button
+                type="button"
+                onClick={() => setNotice(null)}
+                className="flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full border border-white/20 bg-white/10 backdrop-blur-md shadow-[0_0_30px_rgba(250,204,21,0.25)]"
+                aria-label={t("home.title", "Accueil")}
+              >
+                <img
+                  src={LOGO}
+                  alt="Fontaine de Vie"
+                  className="h-14 w-14 sm:h-16 sm:w-16 object-contain"
+                />
+              </button>
+            }
           />
-          <FutureActivity
-            icon={<Users size={20} />}
-            title={t("family.title", "Familles")}
-            description={t(
-              "home.familyDesc",
-              "Inscrire un enfant, chat familial, rattacher un parent.",
-            )}
-            phase="3"
-            onClick={() => navigate("familyPage")}
-          />
-          <FutureActivity
-            icon={<Heart size={20} />}
-            title={t("social.title", "Social")}
-            description={t("home.socialDesc", "Communauté et partage.")}
-            phase="5"
-            onClick={() => navigate("socialPage")}
-          />
-        </section>
+        </div>
 
-        <section className="rounded-2xl bg-white border border-slate-100 shadow-sm p-4 space-y-3">
-          <div className="flex items-center gap-2 text-slate-700 font-semibold">
-            <Sparkles size={18} className="text-gold-500" />
-            {t("home.pathway", "Parcours")}
+        {notice && (
+          <div className="absolute inset-x-0 bottom-0 z-20 p-4">
+            <div className="mx-auto max-w-md rounded-2xl border border-white/15 bg-[#0b071e]/95 px-4 py-3 text-sm text-slate-200 shadow-xl backdrop-blur">
+              <div className="flex items-start justify-between gap-3">
+                <p>{notice}</p>
+                <button
+                  type="button"
+                  onClick={() => setNotice(null)}
+                  className="shrink-0 text-slate-400 hover:text-white"
+                  aria-label={t("common.close", "Fermer")}
+                >
+                  ×
+                </button>
+              </div>
+            </div>
           </div>
-          <p className="text-sm text-slate-500">
-            {t(
-              "home.pathwayHint",
-              "Vous pouvez changer de parcours à tout moment.",
-            )}
-          </p>
-          <button
-            type="button"
-            onClick={() => void switchPathway()}
-            className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 hover:border-gold-400 transition-colors text-sm font-semibold text-slate-700"
-          >
-            {pathway === "zoe"
-              ? t("home.switchToBio", "Passer au parcours Bio")
-              : t("home.switchToZoe", "Passer au parcours Zoé")}
-            <ChevronRight size={18} className="text-slate-400" />
-          </button>
-        </section>
-
-        <details className="rounded-2xl bg-white/60 border border-slate-100 px-4 py-3 text-xs text-slate-500">
-          <summary className="cursor-pointer font-semibold text-slate-600">
-            {t("home.diagnostics", "Contrôle de session")}
-          </summary>
-          <dl className="mt-3 space-y-1.5 font-mono break-all">
-            <div>projet : {firebaseConfig.projectId ?? "—"}</div>
-            <div>uid : {uid ?? "—"}</div>
-            <div>mode : {profile?.user_mode ?? "—"}</div>
-            <div>isMinor : {String(profile?.isMinor ?? "—")}</div>
-            <div>role : {profile?.role ?? "—"}</div>
-            <div>family_of : {profile?.family_of ?? "—"}</div>
-          </dl>
-        </details>
+        )}
       </div>
     </motion.div>
-  );
-}
-
-function FutureActivity({
-  icon,
-  title,
-  description,
-  phase,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  phase: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-full flex items-center gap-3 p-4 rounded-2xl bg-white border border-slate-100 shadow-sm text-left hover:border-gold-400 transition-all active:scale-[0.99]"
-    >
-      <span className="w-10 h-10 shrink-0 rounded-xl bg-slate-50 text-slate-600 flex items-center justify-center">
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span className="font-semibold text-slate-800">{title}</span>
-          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            phase {phase}
-          </span>
-        </span>
-        <span className="block text-xs text-slate-500 mt-0.5">
-          {description}
-        </span>
-      </span>
-      <ChevronRight size={18} className="text-slate-300 shrink-0" />
-    </button>
   );
 }

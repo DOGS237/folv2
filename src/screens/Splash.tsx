@@ -3,7 +3,6 @@ import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "../lib/router";
 import { useSession } from "../lib/session";
-import { isMinorProfile } from "../lib/types";
 
 const LOGO = "https://i.ibb.co/7NXK5W4F/Logo-Icone.png";
 const MIN_DISPLAY_MS = 900;
@@ -34,7 +33,9 @@ export function Splash() {
     if (status === "signedOut") {
       replace("authSelect");
     } else {
-      replace(isMinorProfile(profile) ? "minorMenu" : "home");
+      // L'accueil choisit ses entrées selon le parcours : un compte enfant y
+      // arrive aussi, avec son propre menu.
+      replace("home");
     }
   }, [minDelayDone, status, profileReady, profile, replace]);
 

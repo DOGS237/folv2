@@ -64,16 +64,32 @@ connexion si nécessaire.
 6. « Contrôle de session » sur l'accueil → projet, UID, mode et type de compte
    conformes à la base.
 
-### Phase 2 — Accueil et menus
+### Phase 2 — Accueil et menus ✅ FAITE
 
-- [ ] Menu radial Bio, menu radial Zoé, menu enfant
-- [ ] Listes d'activités de chaque parcours
-- [ ] Bascule de parcours (Bio ↔ Zoé)
-- [ ] Bandeau de messages non lus
-- [ ] Vidéo de fond et logo
+- [x] Menu radial Bio, menu radial Zoé, menu enfant (même composant, entrées
+      selon le parcours : `src/components/RadialMenu.tsx`)
+- [x] Listes d'activités de chaque parcours (`src/screens/PathwayMenu.tsx`) :
+      αlpha = 10 dimensions Bio, Ωmega = 10 dimensions Zoé, enfant = 8 activités
+- [x] Bascule de parcours Bio ↔ Zoé (entrée du menu + enregistrement du profil)
+- [x] Vidéo de fond et logo
+- [x] Entrées non encore construites : message explicite « contenu disponible en
+      phase 5 » au lieu d'un écran vide
+- [x] `tsc` et `vite build` passent
+- [ ] Bandeau de messages non lus : l'emplacement est prévu (`unreadMessages`),
+      il sera branché avec la messagerie (phase 4)
 
-**Vérification** : atteindre chaque écran, revenir en arrière, vérifier qu'aucun
-écran n'appartient au mauvais parcours.
+Note : les contenus détaillés des dimensions (leçons, quiz, progression) sont
+portés en phase 5. La structure de navigation, elle, est complète.
+
+**Vérification runtime (à faire par un testeur)** :
+1. Compte Bio → menu radial, entrée **αlpha** → liste des 10 dimensions.
+2. Retour depuis la liste → on revient au menu (et non ailleurs).
+3. Entrée **Ωmega** → le parcours bascule ; après rechargement le menu est bien
+   celui de Zoé et le profil contient `user_mode: "zoe"`.
+4. Compte enfant → menu radial enfant (DÉBUT, SOINS, PROVISIONS…) ; **DÉBUT**
+   ouvre ses activités.
+5. Une dimension sélectionnée affiche « contenu disponible en phase 5 ».
+6. Vidéo de fond, sélecteur de langue et déconnexion accessibles.
 
 ### Phase 3 — Espace Famille
 

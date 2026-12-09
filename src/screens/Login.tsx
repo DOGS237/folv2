@@ -8,12 +8,10 @@ import { useRouter } from "../lib/router";
 import { useSession } from "../lib/session";
 import {
   authErrorKey,
-  loadProfile,
   sendPasswordReset,
   signInWithEmail,
 } from "../lib/auth";
 import { signInWithGoogleUniversal, describeGoogleAuthError } from "../lib/googleAuth";
-import { isMinorProfile } from "../lib/types";
 import {
   clearChildRegistrationIntent,
   consumeChildRegistrationIntent,
@@ -37,14 +35,15 @@ export function Login() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const goAfterLogin = async (userUid: string) => {
+  const goAfterLogin = async () => {
     // Intention « créer un compte pour mon enfant » : le formulaire enfant
     // arrive à la phase 3 ; l'intention est consommée pour ne pas la laisser
     // traîner dans la session.
     consumeChildRegistrationIntent();
 
-    const profile = await loadProfile(userUid);
-    replace(isMinorProfile(profile) ? "minorMenu" : "home");
+    // L'accueil choisit ses entrées selon le parcours du profil (y compris
+    // pour un compte enfant). Aucun état n'est recopié en stockage local.
+    replace("home");
   };
 
   const handleEmailSignIn = async (event: React.FormEvent) => {
@@ -54,8 +53,8 @@ export function Login() {
     setError(null);
     setSuccess(null);
     try {
-      const userUid = await signInWithEmail(email, password);
-      await goAfterLogin(userUid);
+      await signInWithEmail(email, password);
+      await goAfterLogin();
     } catch (signInError) {
       setError(t(authErrorKey(signInError)));
     } finally {
@@ -69,8 +68,8 @@ export function Login() {
     setError(null);
     setSuccess(null);
     try {
-      const credential = await signInWithGoogleUniversal();
-      await goAfterLogin(credential.user.uid);
+      await signInWithGoogleUniversal();
+      await goAfterLogin();
     } catch (googleError) {
       setError(describeGoogleAuthError(googleError, t).message);
     } finally {
