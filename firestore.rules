@@ -1,0 +1,381 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Aides ────────────────────────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function me() {
+      return request.auth.uid;
+    }
+    function myProfileExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    // Un compte enfant, c'est un compte créé par l'espace Familles.
+    //
+    // Deux marques doivent être réunies :
+    //   · `role == "child"` — écrit uniquement à la création d'un enfant ;
+    //   · `family_of != null` — le parent qui l'a inscrit, écrit à la même
+    //     occasion et JAMAIS recopié par la synchronisation d'état.
+    //
+    // ⚠️ Pourquoi exiger les deux ? Un ancien bug de synchronisation marquait des
+    //    comptes adultes comme « enfant », et une ancienne réparation du login
+    //    leur a même ajouté `role: "child"` — sans jamais leur donner de
+    //    `family_of`. Un adulte ainsi abîmé était donc pris pour un mineur et se
+    //    voyait refuser les échanges privés avec les autres adultes. Le
+    //    rattachement à un parent est la seule marque qu'il ne peut pas avoir :
+    //    elle distingue un vrai enfant d'un adulte corrompu.
+    function iAmMinor() {
+      return isSignedIn()
+        && myProfileExists()
+        // ⚠️ `.get(clé, défaut)` et non `.role` : en Firestore, lire un champ
+        //    ABSENT par accès direct provoque une erreur d'évaluation, que
+        //    Firestore traduit en `permission-denied`. Les comptes adultes n'ayant
+        //    pas de champ `role`, l'ancienne version faisait échouer TOUTES les
+        //    conversations des adultes — d'où « des adultes ne peuvent pas se
+        //    parler », alors que leurs fiches étaient saines.
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == "child"
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('family_of', null) != null;
+    }
+    // Parent du compte courant : champ `family_of` de son propre profil.
+    // ⚠️ `get()` et `exists()` des règles ne sont PAS soumis aux règles de
+    //    lecture des documents : un enfant peut donc consulter l'inscription de
+    //    son frère ou de sa sœur sans pouvoir lire leur fiche.
+    function myFamilyOwner() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('family_of', null);
+    }
+    // L'autre personne est-elle inscrite chez le même parent ? (frère, sœur…)
+    function inSameFamily(other) {
+      return myProfileExists()
+        && myFamilyOwner() != null
+        && exists(/databases/$(database)/documents/families/$(myFamilyOwner())/children/$(other));
+    }
+    // L'autre personne est-elle membre du salon familial de mon parent ?
+    //
+    // C'est ce qui applique la règle du groupe familial : dans un salon
+    // familial, TOUT LE MONDE peut parler à TOUT LE MONDE — frères et sœurs,
+    // parents, et adultes invités par parrainage. Sans cette condition, un
+    // enfant voyait les messages d'un adulte invité sans pouvoir lui répondre,
+    // puisque la seule vérification était le lien familial direct.
+    //
+    // Placée en premier dans `minorAllowed` : dans le cas courant (les deux
+    // personnes sont dans le salon), elle coûte deux accès et évite d'épuiser
+    // le quota d'accès de la règle.
+    function inSameFamilyRoom(other) {
+      return myProfileExists()
+        && myFamilyOwner() != null
+        && exists(/databases/$(database)/documents/familyChats/$(myFamilyOwner()))
+        && other in get(/databases/$(database)/documents/familyChats/$(myFamilyOwner())).data.members;
+    }
+
+    // Par défaut : tout est refusé.
+    // ⚠️ La collection `groups` n'a volontairement AUCUNE règle : les
+    //    discussions de groupe sont désactivées, leurs documents résiduels
+    //    sont donc totalement inaccessibles depuis l'application.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Profil privé ────────────────────────────────────────────────────────
+    // E-mail, scores, progression… : chaque utilisateur ne voit que le sien.
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && me() == userId;
+    }
+
+    // ── Annuaire public ─────────────────────────────────────────────────────
+    // Sert uniquement à retrouver des membres pour discuter.
+    // ⚠️ Les comptes mineurs ne s'y publient JAMAIS : les enfants restent
+    //    invisibles dans la recherche et ne peuvent pas être contactés.
+    match /directory/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && me() == userId
+        // `.get()` : un document sans champ `isMinor` (écrit par une version
+        // antérieure) ne doit pas provoquer d'erreur d'évaluation.
+        && request.resource.data.get('isMinor', false) != true;
+      // Le propriétaire peut retirer sa propre fiche (nettoyage des comptes
+      // enfants publiés par une version antérieure de l'application).
+      allow delete: if isSignedIn() && me() == userId;
+    }
+
+    // ── Présence (en ligne / hors ligne) ────────────────────────────────────
+    // Collection séparée pour inclure aussi les mineurs (qui ne sont pas
+    // dans l'annuaire). Ne contient que « en ligne » + date de dernière vue.
+    match /presence/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && me() == userId;
+    }
+
+    // ── Lien familial ───────────────────────────────────────────────────────
+    // Un enfant s'enregistre chez son parent ; le parent peut ainsi retrouver
+    // ses enfants dans la messagerie, et les règles autorisent leur discussion.
+    match /families/{parentUid}/children/{childUid} {
+      allow read: if isSignedIn() && (me() == parentUid || me() == childUid);
+      // Soit l'enfant se rattache lui-même (création de son compte),
+      // soit un second parent DÉJÀ INSCRIT se rattache un enfant existant,
+      // muni d'un code de rattachement émis par le parent d'origine. Sans ce
+      // code, personne ne peut s'approprier un enfant : c'est ce qui empêche
+      // n'importe quel adulte de se déclarer parent d'un enfant quelconque.
+      allow create: if isSignedIn()
+        && request.resource.data.parentUid == parentUid
+        && (
+          me() == childUid
+          ||
+          (me() == parentUid
+            && request.resource.data.linkToken is string
+            && exists(/databases/$(database)/documents/familyLinks/$(request.resource.data.linkToken))
+            && get(/databases/$(database)/documents/familyLinks/$(request.resource.data.linkToken)).data.childUid == childUid)
+        );
+      allow update, delete: if isSignedIn() && me() == parentUid;
+    }
+
+    // ── Codes de rattachement familial ──────────────────────────────────────
+    // Émis par le parent d'origine d'un enfant, pour qu'un second parent puisse
+    // rattacher cet enfant à son propre compte. Lisible par tout utilisateur
+    // connecté (le porteur du code doit pouvoir le résoudre), créable et
+    // révocable par le seul parent qui détient déjà l'enfant.
+    match /familyLinks/{token} {
+
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && request.resource.data.fromParentUid == me()
+        && request.resource.data.childUid is string
+        && exists(/databases/$(database)/documents/families/$(me())/children/$(request.resource.data.childUid));
+
+      allow delete: if isSignedIn() && resource.data.fromParentUid == me();
+
+      allow update: if false;
+    }
+
+    // ── Blocage ─────────────────────────────────────────────────────────────
+    // Document d'identifiant « {bloqueur}_{bloqué} ». Seul le bloqueur voit
+    // sa propre liste de blocages.
+    match /blocks/{blockId} {
+      allow read: if isSignedIn() && resource.data.blocker == me();
+      allow create: if isSignedIn()
+        && request.resource.data.blocker == me()
+        && request.resource.data.blocked is string;
+      allow delete: if isSignedIn() && resource.data.blocker == me();
+      allow update: if false;
+    }
+
+    // ── Administrateurs ─────────────────────────────────────────────────────
+    // Un document admins/{uid} désigne un modérateur. Les documents se créent
+    // UNIQUEMENT depuis la console Firebase (ajout manuel de l'UID) : aucune
+    // écriture possible depuis l'application, donc impossible de s'auto-promouvoir.
+    match /admins/{adminUid} {
+      allow read: if isSignedIn() && me() == adminUid;
+      allow write: if false;
+    }
+
+    // ── Signalements ────────────────────────────────────────────────────────
+    // Création par tout utilisateur connecté ; lecture et traitement réservés
+    // aux administrateurs.
+    match /reports/{reportId} {
+      function isAdmin() {
+        return isSignedIn()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      }
+
+      allow create: if isSignedIn()
+        && request.resource.data.reporterUid == me();
+      allow read: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // MESSAGERIE PRIVÉE (1 à 1)
+    // ════════════════════════════════════════════════════════════════════════
+    match /chats/{chatId} {
+
+      // Deux participants exactement ; l'identifiant de conversation est
+      // déterministe (les deux UID triés, joints par « __ »).
+      function participants() {
+        return request.resource.data.participants;
+      }
+      function isMember() {
+        return isSignedIn() && me() in resource.data.participants;
+      }
+      function otherUid() {
+        return participants()[0] == me() ? participants()[1] : participants()[0];
+      }
+      // Interdit d'écrire à quelqu'un qui nous a bloqués
+      function notBlockedByOther() {
+        return !exists(/databases/$(database)/documents/blocks/$(otherUid() + '_' + me()));
+      }
+      // Un mineur ne peut discuter qu'avec un membre de sa famille.
+      // Le premier test couvre le salon familial : tout membre du salon peut
+      // parler à tout membre du salon (c'est la règle du groupe familial).
+      function minorAllowed(other) {
+        return !iAmMinor()
+          || inSameFamilyRoom(other)
+          || exists(/databases/$(database)/documents/families/$(other)/children/$(me()))
+          || exists(/databases/$(database)/documents/families/$(me())/children/$(other))
+          // Frère / sœur : inscrit chez le même parent.
+          || inSameFamily(other);
+      }
+
+      allow read: if isMember();
+
+      allow create: if isSignedIn()
+        && me() in participants()
+        && participants().size() == 2
+        && notBlockedByOther()
+        && minorAllowed(otherUid());
+
+      // Mise à jour (dernier message, compteur de non-lus, saisie, accusé de
+      // lecture) : réservée aux membres. Le NOMBRE de participants doit rester
+      // identique — on ne peut ni ajouter un tiers ni se retirer.
+      //
+      // ⚠️ On compare au nombre actuel plutôt que d'exiger exactement 2 : une
+      //    ancienne conversation au format différent bloquait sinon l'envoi de
+      //    TOUS ses messages, sans raison visible, alors que l'écriture du
+      //    message lui-même était autorisée.
+      allow update: if isMember()
+        && me() in request.resource.data.participants
+        && request.resource.data.participants.size() == resource.data.participants.size();
+
+      allow delete: if false;
+
+      // ── Messages de la conversation ──────────────────────────────────────
+      match /messages/{messageId} {
+
+        function chatData() {
+          return get(/databases/$(database)/documents/chats/$(chatId)).data;
+        }
+        // ⚠️ Le test « exists » est indispensable : si le document de la
+        // conversation n'existe pas encore côté serveur, un get(...).data
+        // lèverait une erreur d'évaluation que Firestore traduit en
+        // « permission-denied » — un refus trompeur, impossible à distinguer
+        // d'un vrai problème de droits.
+        // Le « && » court-circuite : notBlocked() et minorAllowed(), qui
+        // appellent eux aussi chatData(), ne sont évalués que si ce test passe.
+        function isChatMember() {
+          return isSignedIn()
+            && exists(/databases/$(database)/documents/chats/$(chatId))
+            && me() in chatData().participants;
+        }
+        function other() {
+          return chatData().participants[0] == me()
+            ? chatData().participants[1]
+            : chatData().participants[0];
+        }
+        function notBlocked() {
+          return !exists(/databases/$(database)/documents/blocks/$(other() + '_' + me()));
+        }
+        function minorAllowed() {
+          return !iAmMinor()
+            // Salon familial : tout membre peut parler à tout membre.
+            || inSameFamilyRoom(other())
+            || exists(/databases/$(database)/documents/families/$(other())/children/$(me()))
+            || exists(/databases/$(database)/documents/families/$(me())/children/$(other()))
+            // Frère / sœur : inscrit chez le même parent.
+            || inSameFamily(other());
+        }
+
+        allow read: if isChatMember();
+
+        // Chacun n'écrit qu'en son propre nom, s'il n'est pas bloqué et — pour
+        // un compte enfant — uniquement vers sa famille.
+        allow create: if isChatMember()
+          && request.resource.data.senderId == me()
+          && notBlocked()
+          && minorAllowed();
+
+        // Un message envoyé ne peut être ni modifié ni supprimé
+        allow update, delete: if false;
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // CHAT DE GROUPE FAMILIAL
+    // ════════════════════════════════════════════════════════════════════════
+    // Un salon par famille, écrit UNIQUEMENT par le propriétaire — le compte
+    // qui a inscrit les membres (`families/{ownerUid}/children`). Les membres
+    // y lisent et écrivent des messages, mais ne modifient pas la composition
+    // du salon : la liste des participants reste donc sous le contrôle du
+    // compte parent, ce qui protège les enfants.
+    match /familyChats/{roomId} {
+
+      function roomExists() {
+        return exists(/databases/$(database)/documents/familyChats/$(roomId));
+      }
+      function roomData() {
+        return get(/databases/$(database)/documents/familyChats/$(roomId)).data;
+      }
+      function isRoomMember() {
+        return isSignedIn() && roomExists() && me() in roomData().members;
+      }
+
+      // Lecture d'un salon précis : autorisée même s'il n'existe pas encore,
+      // pour que le client constate son absence au lieu de recevoir un
+      // « permission-denied » trompeur (un document absent ne révèle rien).
+      allow get: if isSignedIn() && (!roomExists() || me() in roomData().members);
+
+      // Liste : les règles n'autorisent une requête que si elle prouve
+      // l'appartenance — d'où le filtre « members array-contains » du client.
+      allow list: if isSignedIn() && me() in resource.data.members;
+
+      allow create: if isSignedIn()
+        && request.resource.data.ownerUid == me()
+        && me() in request.resource.data.members;
+
+      // Seul le propriétaire peut modifier le salon (ajout d'un membre…).
+      allow update: if isSignedIn() && roomExists() && me() == roomData().ownerUid;
+
+      // Adhésion par parrainage : un ADULTE muni d'un jeton valide s'ajoute
+      // lui-même, sans retirer personne d'autre et sans pouvoir changer le
+      // propriétaire du salon.
+      allow update: if isSignedIn()
+        && roomExists()
+        && !iAmMinor()
+        && !(me() in resource.data.members)
+        && me() in request.resource.data.members
+        && request.resource.data.members.hasAll(resource.data.members)
+        && request.resource.data.members.size() == resource.data.members.size() + 1
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.joinToken is string
+        && exists(/databases/$(database)/documents/sponsors/$(request.resource.data.joinToken))
+        && get(/databases/$(database)/documents/sponsors/$(request.resource.data.joinToken)).data.roomId == roomId;
+
+      allow delete: if false;
+
+      // ── Messages du salon ──────────────────────────────────────────────
+      match /messages/{messageId} {
+
+        function isMember() {
+          return isSignedIn() && roomExists() && me() in roomData().members;
+        }
+
+        allow read: if isMember();
+        allow create: if isMember() && request.resource.data.senderId == me();
+        allow update, delete: if false;
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // PARRAINAGE (jetons d'invitation)
+    // ════════════════════════════════════════════════════════════════════════
+    // Un jeton parrainé par le propriétaire d'un salon. Lisible par tout
+    // utilisateur connecté — le porteur du lien doit pouvoir le résoudre — mais
+    // créable et révocable par le seul propriétaire du salon visé.
+    match /sponsors/{token} {
+
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && request.resource.data.ownerUid == me()
+        && request.resource.data.roomId is string
+        && exists(/databases/$(database)/documents/familyChats/$(request.resource.data.roomId))
+        && get(/databases/$(database)/documents/familyChats/$(request.resource.data.roomId)).data.ownerUid == me();
+
+      // Révoquer le lien = supprimer le jeton.
+      allow delete: if isSignedIn() && resource.data.ownerUid == me();
+
+      allow update: if false;
+    }
+  }
+}

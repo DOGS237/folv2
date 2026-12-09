@@ -7,7 +7,7 @@
  *
  * Voir docs/FEATURES.md pour l'état des phases et les vérifications attendues.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SessionProvider, useSession } from "./lib/session";
 import { RouterProvider, useRouter, type Screen } from "./lib/router";
 import {
@@ -33,6 +33,7 @@ import { SocialPage } from "./screens/SocialPage";
 import { CountryDetailPage } from "./screens/CountryDetailPage";
 import { AdminReportsPage } from "./screens/AdminReportsPage";
 import { startPresence } from "./lib/presence";
+import { publishMyDirectoryProfile } from "./lib/directory";
 
 /** Écrans qui exigent une session. */
 const PROTECTED: Screen[] = [
@@ -150,7 +151,7 @@ function PhasePlaceholder({ label, phase }: { label: string; phase: string }) {
 
 function Shell() {
   const { screen, navigate } = useRouter();
-  const { status, uid } = useSession();
+  const { status, uid, profile } = useSession();
   const { replace } = useRouter();
   const [joinNotice, setJoinNotice] = useState<{ ownerName: string } | null>(
     null,
@@ -168,6 +169,25 @@ function Shell() {
     if (status !== "signedIn" || !uid) return;
     return startPresence(uid);
   }, [status, uid]);
+
+  // Publication de la fiche publique (annuaire) : c'est elle qui rend la
+  // personne trouvable et qui fournit son nom aux listes de membres. Un compte
+  // enfant n'est jamais publié (la fonction le refuse et nettoie au besoin).
+  const publishedKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (status !== "signedIn" || !uid || !profile) return;
+    const key = [
+      uid,
+      profile.user_name ?? "",
+      profile.user_photo_url ?? "",
+      profile.user_mode ?? "",
+    ].join("|");
+    if (publishedKey.current === key) return;
+    publishedKey.current = key;
+    void publishMyDirectoryProfile(uid, profile).catch((error) =>
+      console.warn("Publication dans l'annuaire impossible:", error),
+    );
+  }, [status, uid, profile]);
 
   // Lien d'invitation : on mémorise le code de `?join=` puis on nettoie l'URL,
   // pour qu'un rechargement ne le rejoue pas.

@@ -4,15 +4,73 @@
  * Les comptes enfants n'y figurent jamais : ils restent invisibles dans la
  * recherche. On filtre donc aussi côté client par sécurité.
  */
-import { collection, getDocs, limit, orderBy, query, where } from "firebase/firestore";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+} from "firebase/firestore";
 import { db } from "./firebase";
-import type { DirectoryProfile } from "./types";
+import { isMinorProfile, type DirectoryProfile, type UserProfile } from "./types";
 
 export interface DirectoryUser {
   uid: string;
   name: string;
   photoUrl: string | null;
   mode: string | null;
+}
+
+/**
+ * Publie (ou retire) la fiche publique de l'utilisateur connecté.
+ *
+ * C'est cette fiche qui rend une personne trouvable dans la recherche et qui
+ * fournit son nom aux listes de membres — les profils `users/{uid}` étant
+ * privés. Un compte enfant n'y figure JAMAIS : sa fiche est supprimée si une
+ * version antérieure l'y avait publiée.
+ */
+export async function publishMyDirectoryProfile(
+  uid: string,
+  profile: UserProfile | null,
+): Promise<void> {
+  if (!profile) return;
+  const reference = doc(db, "directory", uid);
+
+  if (isMinorProfile(profile)) {
+    try {
+      await deleteDoc(reference);
+    } catch {
+      // Rien à supprimer, ou règles : sans conséquence.
+    }
+    return;
+  }
+
+  const name =
+    profile.user_name ||
+    [profile.first_name, profile.last_name].filter(Boolean).join(" ") ||
+    "Utilisateur";
+  const normalized = normalizeName(name);
+
+  await setDoc(
+    reference,
+    {
+      uid,
+      name,
+      nameLower: normalized,
+      nameTokens: normalized.split(/\s+/).filter(Boolean),
+      photoUrl: profile.user_photo_url || null,
+      mode: profile.user_mode || null,
+      // La règle impose `isMinor != true` : un enfant ne peut pas se publier.
+      isMinor: false,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  );
 }
 
 /** Normalise un nom pour la recherche (minuscules, accents retirés). */

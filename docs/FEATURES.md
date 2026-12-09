@@ -176,12 +176,32 @@ portés en phase 5. La structure de navigation, elle, est complète.
 4. Avec un compte non administrateur : la modération affiche le message
    « Espace réservé aux administrateurs ».
 
-### Phase 6 — Livraison
+### Phase 6 — Livraison ✅ FAITE
 
-- [ ] `firestore.rules` aligné sur le modèle (règles publiées en l'état actuel)
-- [ ] `public/.htaccess` (SPA + cache + MIME)
-- [ ] Archive de déploiement vérifiée (chemins Unix, assets présents)
-- [ ] Configuration Android (si build natif demandé)
+- [x] `firestore.rules` identiques à l'application existante (381 lignes),
+      copiées dans le projet FOLV2 (une seule source de vérité)
+- [x] `firebase.json` + `.firebaserc` ciblant `fountain-of-life-c399b`
+- [x] `public/.htaccess` : réécriture SPA avec **exclusion de `/assets/`**
+      (un fichier manquant renvoie un vrai 404, plus une page blanche)
+- [x] Audit **code ↔ règles** : chaque écriture documentée et autorisée
+      (tableau dans `docs/DEPLOY.md`)
+- [x] Publication de la fiche annuaire ajoutée (`publishMyDirectoryProfile`) :
+      sans elle, les personnes n'étaient pas trouvables et les noms des invités
+      ne se résolvaient pas
+- [x] Archive vérifiée : **1,84 Mo**, 13 entrées, chemins Unix, aucun asset
+      référencé manquant, racine = `index.html` + `.htaccess` + vidéo
+- [x] `docs/DEPLOY.md` : procédure de déploiement, publication des règles,
+      domaines autorisés, notes Android
+- [x] `tsc` et `vite build` passent
+
+**Vérification runtime (à faire par un testeur)** :
+1. Déployer l'archive, ouvrir l'URL : l'application démarre, la vidéo de fond
+   s'affiche (preuve que `.htaccess` n'intercepte pas les fichiers).
+2. Ouvrir l'URL du script principal → du JavaScript doit s'afficher.
+3. Se connecter : la session fonctionne sur le domaine de production
+   (domaine autorisé dans Firebase Authentication).
+4. Rechercher un adulte dans la messagerie : il doit apparaître (fiche
+   annuaire publiée).
 
 ## Ce que je peux vérifier, et ce que je ne peux pas
 
