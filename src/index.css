@@ -1,0 +1,91 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui;
+
+  --color-gold-300: #fde047;
+  --color-gold-400: #facc15;
+  --color-gold-500: #eab308;
+  --color-gold-600: #ca8a04;
+
+  --color-brand-50: #fafaf9;
+  --color-brand-100: #f5f5f4;
+  --color-brand-800: #292524;
+  --color-brand-900: #1c1917;
+}
+
+@layer utilities {
+  .glow-gold {
+    box-shadow: 0 0 20px rgba(250, 204, 21, 0.4);
+  }
+  .glow-gold-strong {
+    box-shadow: 0 0 35px rgba(250, 204, 21, 0.5);
+  }
+  .glow-blue {
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+  }
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+  }
+  .glass-panel-gold {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(250, 204, 21, 0.3);
+    box-shadow: 0 8px 30px rgba(250, 204, 21, 0.15);
+  }
+  .text-glow {
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+  }
+  .text-glow-gold {
+    text-shadow: 0 0 15px rgba(202, 138, 4, 0.4);
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  @apply bg-brand-50 text-brand-900 antialiased selection:bg-gold-500/30;
+  min-height: 100dvh;
+}
+
+html {
+  @apply bg-brand-50;
+}
+
+/* Hide scrollbar for a more app-like feel */
+::-webkit-scrollbar {
+  display: none;
+}
+* {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+/* Prevent default browser focus outline shadows for seamless quiz experience */
+button:focus, button:focus-visible, [role="button"]:focus, [role="button"]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Animation for globe background */
+@keyframes rotate-globe {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-rotate-globe {
+  animation: rotate-globe 60s linear infinite;
+}
