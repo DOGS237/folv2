@@ -34,21 +34,35 @@ liste de vérification à exécuter dans l'application.
 connexion → l'écran de contrôle doit afficher le même projet, le même UID et le
 même profil que l'application actuelle (nom, type de compte, parcours).
 
-### Phase 1 — Connexion et inscription
+### Phase 1 — Connexion et inscription ✅ FAITE
 
-- [ ] Splash (logo, transition)
-- [ ] Sélection d'entrée (`authSelect`) : se connecter / créer un compte
-- [ ] Connexion e-mail + mot de passe, erreurs traduites
-- [ ] Connexion Google (popup web, plugin natif Android)
-- [ ] Choix « pour moi / pour mon enfant » avant l'inscription
-- [ ] Inscription adulte (nom, e-mail, téléphone, mot de passe, conditions)
-- [ ] Choix du parcours Bio / Zoé
-- [ ] Déconnexion
-- [ ] Restauration de session au rechargement
+- [x] Splash (logo, transition, aiguillage selon la session)
+- [x] Sélection d'entrée (`authSelect`) : se connecter / créer un compte
+- [x] Connexion e-mail + mot de passe, erreurs traduites
+- [x] Connexion Google (popup web, plugin natif Android)
+- [x] Choix « pour moi / pour mon enfant » avant l'inscription
+- [x] Inscription adulte (nom, e-mail, téléphone, mot de passe, conditions)
+- [x] Fiche profil écrite explicitement (`src/lib/auth.ts`), sans `role`
+- [x] Questionnaire de parcours Bio / Zoé (barème simple et documenté)
+- [x] Accueil provisoire (parcours, bascule Bio ↔ Zoé, contrôle de session)
+- [x] Menu enfant provisoire
+- [x] Déconnexion + garde de session (écrans protégés)
+- [x] `tsc` et `vite build` passent
 
-**Vérification** : se connecter avec un compte existant → arriver sur l'accueil
-du bon parcours ; se déconnecter → revenir à la sélection d'entrée ; recharger
-la page → session conservée.
+Note : le formulaire de création d'un compte enfant appartient à la phase 3.
+En attendant, « pour mon enfant » retient l'intention et renvoie vers la
+connexion si nécessaire.
+
+**Vérification runtime (à faire par un testeur)** :
+1. Se connecter avec un compte existant → accueil, avec le bon parcours.
+2. Se déconnecter → revenir à la sélection d'entrée.
+3. Recharger la page → session conservée (splash puis accueil).
+4. Créer un compte adulte → questionnaire → accueil ; la fiche `users/{uid}`
+   doit contenir `first_name`, `last_name`, `user_name`, `email`, `isMinor:false`
+   et **aucun** champ `role`.
+5. Un compte enfant existant → son menu enfant, pas l'accueil adulte.
+6. « Contrôle de session » sur l'accueil → projet, UID, mode et type de compte
+   conformes à la base.
 
 ### Phase 2 — Accueil et menus
 
