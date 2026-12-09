@@ -151,13 +151,30 @@ portés en phase 5. La structure de navigation, elle, est complète.
    les deux sens — c'est le défaut historique que cette version doit corriger.
 7. Compte enfant : pas de recherche libre ; discussion via la famille seulement.
 
-### Phase 5 — Écrans secondaires
+### Phase 5 — Écrans secondaires ✅ FAITE (sauf contenus)
 
-- [ ] Menu enfant (activités)
-- [ ] Page sociale
-- [ ] Page groupe
-- [ ] Fiche pays
-- [ ] Signalements administrateur
+- [x] Espace Groupes : Familles / Communauté / Entreprise (`GroupPage.tsx`)
+- [x] Page sociale : messagerie + communautés par pays (`SocialPage.tsx`)
+- [x] Fiche pays avec ses sections (`CountryDetailPage.tsx`)
+- [x] Modération administrateur : liste, filtres, traiter/rejeter
+      (`AdminReportsPage.tsx`, `src/lib/reports.ts`) — accès via l'icône de
+      l'en-tête de la messagerie, réservé à `admins/{uid}`
+- [x] Signalement aux champs compatibles (`reportedUid`, `reportedName`,
+      `status: "pending"`) : les signalements existants restent traitables
+- [x] `tsc` et `vite build` passent
+- [ ] **Contenus des dimensions** (leçons, quiz, progression des 20 dimensions
+      Alpha/Oméga) et contenus par pays : portage de contenu volumineux
+      (≈ 4 000 lignes dans l'application existante), sans incidence sur
+      l'architecture. À planifier après la livraison.
+
+**Vérification runtime (à faire par un testeur)** :
+1. Menu → **Groupe** → Familles / Communauté ; « Entreprise » annonce « Bientôt ».
+2. Communauté → **Messagerie privée** ; puis une communauté pays → fiche pays.
+3. Se signaler mutuellement depuis une conversation, puis ouvrir la modération
+   avec un compte administrateur (`admins/{uid}` créé en console) → le
+   signalement apparaît en attente, et « Marquer traité » le retire de la liste.
+4. Avec un compte non administrateur : la modération affiche le message
+   « Espace réservé aux administrateurs ».
 
 ### Phase 6 — Livraison
 

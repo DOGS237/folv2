@@ -68,13 +68,17 @@ export function subscribeToBlockedUids(
 export async function reportUser(params: {
   reporterUid: string;
   targetUid: string;
+  targetName?: string;
   reason: string;
 }): Promise<void> {
   await addDoc(collection(db, REPORTS_COLLECTION), {
     reporterUid: params.reporterUid,
-    targetUid: params.targetUid,
+    // Noms de champs de l'application existante : les signalements déjà
+    // enregistrés et l'écran de modération restent compatibles.
+    reportedUid: params.targetUid,
+    reportedName: params.targetName || "",
     reason: params.reason,
-    status: "open",
+    status: "pending",
     createdAt: serverTimestamp(),
   });
 }

@@ -30,6 +30,7 @@ import {
   subscribeToBlockedUids,
 } from "../lib/moderation";
 import { subscribeToPresence, type PresenceInfo } from "../lib/presence";
+import { isCurrentUserAdmin } from "../lib/reports";
 import { searchDirectory, type DirectoryUser } from "../lib/directory";
 import { isMinorProfile, type ChatReply } from "../lib/types";
 import { cn } from "../lib/utils";
@@ -87,7 +88,7 @@ function formatDay(timestamp: unknown): string {
  */
 export function ChatPage() {
   const { t } = useTranslation();
-  const { back, depth } = useRouter();
+  const { back, navigate, depth } = useRouter();
   const { uid, profile } = useSession();
   const minor = isMinorProfile(profile);
 
@@ -108,6 +109,7 @@ export function ChatPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   const myName = profile?.user_name || t("home.guest", "Voyageur");
@@ -137,6 +139,18 @@ export function ChatPage() {
     return subscribeToBlockedUids(uid, setBlockedUids, (error) =>
       console.warn("Écoute des blocages impossible:", error),
     );
+  }, [uid]);
+
+  // Rôle administrateur : seule condition d'accès à la modération.
+  useEffect(() => {
+    if (!uid) return;
+    let cancelled = false;
+    void isCurrentUserAdmin(uid).then((admin) => {
+      if (!cancelled) setIsAdmin(admin);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [uid]);
 
   // Messages de la conversation ouverte.
@@ -596,6 +610,16 @@ export function ChatPage() {
         <h1 className="flex-1 text-sm font-semibold text-white">
           {t("chat.title", "Messagerie")}
         </h1>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => navigate("adminReports")}
+            className="rounded-full bg-white/5 p-2 text-slate-300 hover:bg-white/10"
+            aria-label={t("admin.open", "Modération — Signalements")}
+          >
+            <ShieldAlert size={18} />
+          </button>
+        )}
       </header>
 
       {(error || notice) && (

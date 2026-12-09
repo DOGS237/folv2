@@ -28,6 +28,10 @@ import { FamilyRegister } from "./screens/FamilyRegister";
 import { FamilyLinkPage } from "./screens/FamilyLinkPage";
 import { FamilyChatPage } from "./screens/FamilyChatPage";
 import { ChatPage } from "./screens/ChatPage";
+import { GroupPage } from "./screens/GroupPage";
+import { SocialPage } from "./screens/SocialPage";
+import { CountryDetailPage } from "./screens/CountryDetailPage";
+import { AdminReportsPage } from "./screens/AdminReportsPage";
 import { startPresence } from "./lib/presence";
 
 /** Écrans qui exigent une session. */
@@ -49,13 +53,10 @@ const PROTECTED: Screen[] = [
   "adminReports",
 ];
 
-/** Phases restantes : l'écran annonce ce qui arrive. */
-const PHASE_BY_SCREEN: Partial<Record<Screen, string>> = {
-  socialPage: "5",
-  groupPage: "5",
-  countryDetail: "5",
-  adminReports: "5",
-};
+/** Phases restantes : l'écran annonce ce qui arrive.
+ *  Tous les écrans prévus sont désormais construits ; cette table ne sert plus
+ *  qu'aux écrans de contenu à venir (phases suivantes). */
+const PHASE_BY_SCREEN: Partial<Record<Screen, string>> = {};
 
 const LABEL_BY_SCREEN: Partial<Record<Screen, string>> = {
   alphaMenu: "Menu Bio",
@@ -103,6 +104,14 @@ function ScreenHost({ screen }: { screen: Screen }) {
       return <FamilyChatPage />;
     case "chatPage":
       return <ChatPage />;
+    case "groupPage":
+      return <GroupPage />;
+    case "socialPage":
+      return <SocialPage />;
+    case "countryDetail":
+      return <CountryDetailPage />;
+    case "adminReports":
+      return <AdminReportsPage />;
     default: {
       const phase = PHASE_BY_SCREEN[screen] ?? "?";
       const label = LABEL_BY_SCREEN[screen] ?? screen;
