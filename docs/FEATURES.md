@@ -169,6 +169,14 @@ portés en phase 5. La structure de navigation, elle, est complète.
       progression **sur le profil** avec les noms de champs historiques
       (`alpha_parole_round_1_score`…), déverrouillage tour par tour
       (`src/lib/pathwayContent.ts`, `DimensionDetailPage.tsx`)
+- [x] **Activités enfant** : 8 dimensions d'observation, 4 tours chacune,
+      question et observations issues des traductions, progression sur le
+      profil (`minor_completed_rounds`, nom de champ historique) —
+      `src/lib/minorContent.ts`, `MinorActivitiesPage.tsx`
+- [x] Entrées de menu alignées sur le contenu réel : les entrées qui portent un
+      contenu l'ouvrent (Provision → dimension Parole, Entraînement → liste de
+      parcours, activités enfant → liste d'activités), les autres annoncent
+      honnêtement l'absence de contenu d'origine (Ciné FOL)
 - [ ] Contenus par pays : l'application d'origine n'en fournit pas ; les
       sections restent annoncées « Bientôt »
 
@@ -223,3 +231,29 @@ notice explicite au lieu d'un écran vide.
 
 Chaque phase fournit donc une **liste de vérification runtime** : c'est elle qui
 fait foi, pas « ça compile ».
+
+## Bilan de livraison
+
+| Phase | État |
+|---|---|
+| 0 — Fondation | ✅ |
+| 1 — Connexion / inscription | ✅ |
+| 2 — Accueil et menus | ✅ |
+| 3 — Espace Famille | ✅ |
+| 4 — Messagerie privée | ✅ |
+| 5 — Écrans secondaires | ✅ |
+| 6 — Livraison | ✅ |
+| Contenus Alpha/Oméga (60 tours) | ✅ |
+| Activités enfant (8 × 4 tours) | ✅ |
+| Contenus par pays | ❌ absents de l'application d'origine |
+
+**Vérifié par mes soins** : compilation TypeScript stricte, build de production,
+cohérence types ↔ collections ↔ règles, procédure de déploiement, archive
+(chemins Unix, assets présents), alignement de chaque écriture avec une règle.
+
+**Non vérifiable sans testeur** : comportement réel dans un navigateur et sur
+Android (connexion Firebase, écritures réelles, rendu). Chaque phase fournit sa
+liste de vérification ci-dessus ; c'est elle qui fait foi.
+
+**Livrable** : `C:\Users\UsEr\Documents\Harness\FOLV2-hostinger.zip` (archive
+web) + `docs/DEPLOY.md` (procédure) + `firestore.rules` (règles à publier).

@@ -33,6 +33,7 @@ import { SocialPage } from "./screens/SocialPage";
 import { CountryDetailPage } from "./screens/CountryDetailPage";
 import { AdminReportsPage } from "./screens/AdminReportsPage";
 import { DimensionDetailPage } from "./screens/DimensionDetailPage";
+import { MinorActivitiesPage } from "./screens/MinorActivitiesPage";
 import { startPresence } from "./lib/presence";
 import { publishMyDirectoryProfile } from "./lib/directory";
 
@@ -91,7 +92,7 @@ function ScreenHost({ screen }: { screen: Screen }) {
     case "home":
       return <Home />;
     case "minorMenu":
-      return <PathwayMenu pathway="minor" />;
+      return <MinorActivitiesPage />;
     case "alphaMenu":
       return <PathwayMenu pathway="bio" />;
     case "omegaMenu":

@@ -62,13 +62,19 @@ export function Home() {
       if (uid) await savePathway(uid, target);
     };
 
-    const soon = (label: string, phase: string) => () =>
+    // Contenu absent de l'application d'origine : on le dit, sans promesse de
+    // date. Les autres entrees ouvrent le contenu reellement porte.
+    const notPorted = (label: string) => () =>
       setNotice(
-        t("phase.contentSoon", "{{label}} — contenu disponible en phase {{phase}}.", {
-          label,
-          phase,
-        }),
+        t(
+          "phase.contentMissing",
+          "{{label}} : ce contenu n'existe pas dans l'application d'origine.",
+          { label },
+        ),
       );
+
+    const openDimension = (pathway: "alpha" | "omega", dimension: string) => () =>
+      navigate("dimensionDetail", { pathway, dimension });
 
     if (minor || pathway === "minor") {
       return [
@@ -84,42 +90,42 @@ export function Home() {
           label: t("home.menu.soins", "SOINS"),
           icon: ICONS.HeartPulse,
           color: "text-pink-400",
-          onSelect: soon(t("home.menu.soins", "Soins"), "5"),
+          onSelect: () => navigate("minorMenu"),
         },
         {
           id: "provisions",
           label: t("home.menu.provisions", "PROVISIONS"),
           icon: ICONS.BookOpen,
           color: "text-indigo-400",
-          onSelect: soon(t("home.menu.provisions", "Provisions"), "5"),
+          onSelect: () => navigate("minorMenu"),
         },
         {
           id: "parcours",
           label: t("home.menu.parcours", "PARCOURS"),
           icon: ICONS.Church,
           color: "text-yellow-400",
-          onSelect: soon(t("home.menu.parcours", "Parcours"), "5"),
+          onSelect: () => navigate("minorMenu"),
         },
         {
           id: "cinema",
           label: t("home.menu.cinema", "Ciné FOL"),
           icon: ICONS.Clapperboard,
           color: "text-orange-400",
-          onSelect: soon(t("home.menu.cinema", "Ciné FOL"), "5"),
+          onSelect: notPorted(t("home.menu.cinema", "Ciné FOL")),
         },
         {
           id: "tresors",
           label: t("home.menu.tresors", "TRÉSORS"),
           icon: ICONS.Gem,
           color: "text-emerald-400",
-          onSelect: soon(t("home.menu.tresors", "Trésors"), "5"),
+          onSelect: () => navigate("minorMenu"),
         },
         {
           id: "entrainement",
           label: t("home.menu.entrainement", "ENTRAÎNEMENT"),
           icon: ICONS.Hexagon,
           color: "text-purple-400",
-          onSelect: soon(t("home.menu.entrainement", "Entraînement"), "5"),
+          onSelect: () => navigate("minorMenu"),
         },
         {
           id: "famille",
@@ -146,14 +152,14 @@ export function Home() {
           label: t("home.menu.parole", "Provision"),
           icon: ICONS.BookOpen,
           color: "text-slate-200",
-          onSelect: soon(t("home.menu.parole", "Provision"), "5"),
+          onSelect: openDimension("omega", "parole"),
         },
         {
           id: "entrainement",
           label: t("home.menu.coeur", "Entraînement Ω"),
           icon: ICONS.HeartPulse,
           color: "text-red-400",
-          onSelect: soon(t("home.menu.coeur", "Entraînement Ω"), "5"),
+          onSelect: () => navigate("omegaMenu"),
         },
         {
           id: "social",
@@ -174,7 +180,7 @@ export function Home() {
           label: t("home.menu.cinema", "Ciné FOL"),
           icon: ICONS.Clapperboard,
           color: "text-orange-400",
-          onSelect: soon(t("home.menu.cinema", "Ciné FOL"), "5"),
+          onSelect: notPorted(t("home.menu.cinema", "Ciné FOL")),
         },
         {
           id: "familles",
@@ -207,14 +213,14 @@ export function Home() {
         label: t("home.menu.parole", "Provision"),
         icon: ICONS.BookOpen,
         color: "text-slate-200",
-        onSelect: soon(t("home.menu.parole", "Provision"), "5"),
+        onSelect: openDimension("alpha", "parole"),
       },
       {
         id: "dimension",
         label: t("home.menu.entrainement", "Entraînement α"),
         icon: ICONS.Hexagon,
         color: "text-purple-400",
-        onSelect: soon(t("home.menu.entrainement", "Entraînement α"), "5"),
+        onSelect: () => navigate("alphaMenu"),
       },
       {
         id: "social",
@@ -235,7 +241,7 @@ export function Home() {
         label: t("home.menu.cinema", "Ciné FOL"),
         icon: ICONS.Clapperboard,
         color: "text-orange-400",
-        onSelect: soon(t("home.menu.cinema", "Ciné FOL"), "5"),
+        onSelect: notPorted(t("home.menu.cinema", "Ciné FOL")),
       },
       {
         id: "familles",
