@@ -366,3 +366,16 @@ questionnaire (parole, prière, émotions, environnement, social, cognitif,
 corps). Les 8 autres — famille, finance, travail, fruits, dons, discipulat,
 témoignage, évaluation — n'ont aucun contenu : leur écran l'annonce clairement,
 comme avant.
+
+### Correctif — bascule de parcours perdue à la reproduction des menus
+
+En reproduisant fidèlement les menus, l'effet de bord de l'ancien bouton
+« Ωmega » avait été perdu : `handleMenuNavigation` **enregistrait** le parcours
+(`user_mode` / `selected_pathway`) en plus d'ouvrir l'écran. Sans cela, entrer
+dans Ωmega depuis le menu Bio ouvrait bien Ωmega, mais le retour à l'accueil
+réaffichait le menu **Bio** — donc son bouton **αlpha**. C'est ce qui donnait
+l'impression que le menu Oméga contenait un bouton αlpha.
+
+Correction : l'entrée dans un espace enregistre de nouveau le parcours
+(`bio` pour αlpha, `zoe` pour Ωmega). Le menu enfant n'écrit rien : le type de
+compte n'est pas un choix de menu.

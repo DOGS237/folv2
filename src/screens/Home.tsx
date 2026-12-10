@@ -48,9 +48,24 @@ export function Home() {
     null,
   );
 
-  /** Ouvre le portail du parcours, puis l'écran visé une fois l'animation finie. */
+  /**
+   * Entre dans un espace : le portail s'ouvre, ET le parcours est enregistré.
+   *
+   * ⚠️ L'enregistrement est indispensable : sans lui, entrer dans Ωmega depuis
+   *    le menu Bio ouvrait bien l'écran Ωmega, mais le retour à l'accueil
+   *    réaffichait le menu **Bio** (avec son bouton αlpha) — comme si l'on
+   *    n'avait pas changé d'espace. L'ancien `handleMenuNavigation` écrivait
+   *    `user_mode` / `selected_pathway` ; ce comportement est rétabli ici.
+   *
+   *    Le menu enfant n'écrit rien : le type de compte n'est pas un choix de
+   *    menu (un enfant reste rattaché à son parent par `family_of`).
+   */
   const enter = (target: "alphaMenu" | "omegaMenu" | "minorMenu") => () => {
     pendingTarget.current = target;
+    if (uid) {
+      if (target === "alphaMenu") void savePathway(uid, "bio");
+      else if (target === "omegaMenu") void savePathway(uid, "zoe");
+    }
     setPortal(
       target === "alphaMenu" ? "bio" : target === "omegaMenu" ? "zoe" : "minor",
     );
