@@ -66,6 +66,53 @@ export function nextMinorRound(
   return completed >= MINOR_ROUNDS ? null : completed + 1;
 }
 
+/* ───────────────────── Verrou hebdomadaire par dimension ─────────────────── */
+
+/**
+ * Dates d'observation par dimension (`minor_quiz_completion_dates`).
+ * Même nom de champ que la clé locale de l'application existante, donc les
+ * dates déjà synchronisées restent exploitables.
+ */
+export type MinorCompletionDates = Record<string, string>;
+
+export function minorCompletionDates(
+  profile: UserProfile | null | undefined,
+): MinorCompletionDates {
+  const raw = (profile as Record<string, unknown> | null)?.[
+    "minor_quiz_completion_dates"
+  ];
+  return raw && typeof raw === "object"
+    ? (raw as MinorCompletionDates)
+    : {};
+}
+
+/** Lundi 00:00 de la semaine en cours. */
+function currentWeekStart(): Date {
+  const now = new Date();
+  const day = now.getDay();
+  const daysSinceMonday = day === 0 ? 6 : day - 1;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - daysSinceMonday);
+  monday.setHours(0, 0, 0, 0);
+  return monday;
+}
+
+/**
+ * Une dimension observée CETTE SEMAINE est verrouillée jusqu'au lundi suivant
+ * (règle de l'application d'origine : une observation par dimension et par
+ * semaine).
+ */
+export function isMinorLockedThisWeek(
+  profile: UserProfile | null | undefined,
+  itemId: string,
+): boolean {
+  const iso = minorCompletionDates(profile)?.[itemId];
+  if (!iso) return false;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return false;
+  return date >= currentWeekStart();
+}
+
 /** Enregistre une observation : marque le prochain tour comme terminé. */
 export async function completeMinorRound(params: {
   uid: string;
@@ -79,10 +126,17 @@ export async function completeMinorRound(params: {
   };
   itemRounds[String(params.round)] = true;
 
+  const dates = minorCompletionDates(params.profile);
+
   await setDoc(
     doc(db, "users", params.uid),
     {
       minor_completed_rounds: { ...current, [params.itemId]: itemRounds },
+      // Verrou hebdomadaire : la dimension devient « faite cette semaine ».
+      minor_quiz_completion_dates: {
+        ...dates,
+        [params.itemId]: new Date().toISOString(),
+      },
       updatedAt: serverTimestamp(),
     },
     { merge: true },

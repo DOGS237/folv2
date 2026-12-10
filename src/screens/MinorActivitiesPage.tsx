@@ -20,6 +20,7 @@ import {
   MINOR_ITEM_IDS,
   MINOR_ROUNDS,
   completeMinorRound,
+  isMinorLockedThisWeek,
   minorCompletedRounds,
   nextMinorRound,
 } from "../lib/minorContent";
@@ -181,33 +182,58 @@ export function MinorActivitiesPage() {
             const Icon = ICONS[itemId] ?? Activity;
             const done = minorCompletedRounds(profile, itemId);
             const finished = done >= MINOR_ROUNDS;
+            // Une dimension observée cette semaine reste verrouillée jusqu'au
+            // lundi suivant (règle de l'application d'origine).
+            const weekLocked = isMinorLockedThisWeek(profile, itemId);
             return (
               <button
                 key={itemId}
                 type="button"
                 onClick={() => {
+                  if (weekLocked) {
+                    setNotice(
+                      t(
+                        "minor.lockedThisWeek",
+                        "Cette dimension a déjà été observée cette semaine. Elle se rouvre lundi.",
+                      ),
+                    );
+                    return;
+                  }
                   setOpenItem(itemId);
                   setSelected([]);
                   setError(null);
                   setNotice(null);
                 }}
-                className="flex flex-col items-start gap-2 rounded-2xl border border-slate-100 bg-white p-3.5 text-left shadow-sm transition-all hover:border-emerald-300 active:scale-[0.99]"
+                className={cn(
+                  "flex flex-col items-start gap-2 rounded-2xl border p-3.5 text-left shadow-sm transition-all active:scale-[0.99]",
+                  weekLocked
+                    ? "border-slate-100 bg-white/60"
+                    : "border-slate-100 bg-white hover:border-emerald-300",
+                )}
               >
                 <span
                   className={cn(
                     "flex h-10 w-10 items-center justify-center rounded-xl",
                     finished
                       ? "bg-emerald-100 text-emerald-600"
-                      : "bg-slate-50 text-slate-600",
+                      : weekLocked
+                        ? "bg-amber-50 text-amber-600"
+                        : "bg-slate-50 text-slate-600",
                   )}
                 >
-                  {finished ? <Check size={20} /> : <Icon size={20} strokeWidth={1.7} />}
+                  {finished ? (
+                    <Check size={20} />
+                  ) : (
+                    <Icon size={20} strokeWidth={1.7} />
+                  )}
                 </span>
                 <span className="text-[11px] font-bold uppercase leading-tight tracking-wide text-slate-800">
                   {t(`minor.items.${itemId}`, itemId)}
                 </span>
                 <span className="text-[10px] text-slate-400">
-                  {done}/{MINOR_ROUNDS}
+                  {weekLocked
+                    ? t("minor.doneThisWeek", "faite cette semaine")
+                    : `${done}/${MINOR_ROUNDS}`}
                 </span>
               </button>
             );

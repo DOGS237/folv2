@@ -310,3 +310,22 @@ web) + `docs/DEPLOY.md` (procédure) + `firestore.rules` (règles à publier).
 - **Tableau de bord** : progression globale animée, pourcentage et barre par
   dimension, widget de gamification.
 - **Animations** : apparition décalée des cartes de dimension.
+
+### 4. Menu enfant complet ✅
+
+Découverte en lisant l'ancien `MinorMenu` : son contenu n'existait **que pour la
+tranche « De 0 à 1an »** ; les autres tranches renvoyaient une liste vide. FOLV2
+applique donc la même grille d'observation à toutes les tranches (superset
+assumé, plus utile qu'un écran vide) et le dit.
+
+- **Verrou hebdomadaire par dimension** : une dimension observée cette semaine
+  est verrouillée jusqu'au lundi suivant, avec l'état « faite cette semaine ».
+  La date est enregistrée dans `minor_quiz_completion_dates` sur le profil
+  (même nom de champ que la clé locale d'origine, donc déjà synchronisée).
+- **Progression** : 4 tours par dimension, score cumulé, état « bravo » quand
+  tout est terminé.
+- **Tranche d'âge** : choisie à la création du compte enfant (comme dans
+  l'application d'origine, qui ne proposait pas de sélecteur côté enfant) et
+  affichée dans l'espace enfant.
+- Contenu : question + observations par dimension, issus des traductions
+  (`minor.questions.<dimension>`), sélection multiple.
