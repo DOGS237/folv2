@@ -279,3 +279,20 @@ web) + `docs/DEPLOY.md` (procédure) + `firestore.rules` (règles à publier).
   seuls champs modifiés.
 - `FirebaseDomainErrorModal` : aide au déploiement (domaine à autoriser dans
   Firebase), affichée quand l'erreur détectée est bien celle-là.
+
+### 2. Ciné FOL + menus reproduits à l'identique ✅
+
+- `src/lib/cinema.ts` : catalogue vidéo repris de l'application existante
+  (4 vidéos adultes, 3 vidéos enfant) — mêmes titres, catégories, durées et
+  identifiants YouTube.
+- `CineFolModal` : galerie avec filtres par catégorie, vignettes, lecteur
+  intégré et lien direct YouTube en secours (WebView / intégration refusée).
+- **Menus reproduits à l'identique** :
+  * Bio : 14 entrées d'origine (+ « Chat », ajouté car l'ancien menu n'en
+    offrait aucun accès direct) ; actives : αlpha, Social, Groupe, Chat, et
+    Ciné FOL dès qu'un tour est terminé ;
+  * Zoé : 12 entrées d'origine ; actives : Ωmega, Social, Groupe, Chat, Ciné FOL ;
+  * Enfant : 9 entrées d'origine ; actives : Début, Chat, Ciné FOL.
+  Les entrées non actives restent **visibles et grisées**, comme à l'origine.
+- Menu radial adapté aux menus complets : double anneau et icônes compactes
+  au-delà de 10 entrées.

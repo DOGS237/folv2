@@ -5,6 +5,7 @@ import { LogOut, UserCog } from "lucide-react";
 import { RadialMenu } from "../components/RadialMenu";
 import { LanguageSwitcher } from "../components/ui/LanguageSwitcher";
 import { MenuEntrancePortal, type PortalTheme } from "../components/MenuEntrancePortal";
+import { CineFolModal } from "../components/CineFolModal";
 import { GamificationWidget } from "../components/GamificationWidget";
 import { ProfileEditModal } from "../components/ProfileEditModal";
 import { useRouter } from "../lib/router";
@@ -13,6 +14,8 @@ import { savePathway } from "../lib/auth";
 import { subscribeToChats } from "../lib/chat";
 import { isMinorProfile, pathwayOf } from "../lib/types";
 import { ICONS, type RadialEntry } from "../lib/activities";
+import { MINOR_ITEM_IDS, minorCompletedRounds } from "../lib/minorContent";
+import type { LucideIcon } from "lucide-react";
 
 const LOGO = "https://i.ibb.co/7NXK5W4F/Logo-Icone.png";
 
@@ -53,6 +56,30 @@ export function Home() {
     );
   };
 
+  // Ciné FOL : entrée active seulement si au moins un tour est terminé,
+  // exactement comme dans l'application d'origine.
+  const [showCinema, setShowCinema] = useState(false);
+
+  const hasCompletedQuiz = useMemo(() => {
+    const data = (profile ?? {}) as Record<string, unknown>;
+    for (const key of Object.keys(data)) {
+      if (/^(alpha|omega)_.*_round_\d+_score$/.test(key)) {
+        if (typeof data[key] === "number") return true;
+      }
+    }
+    const minorMap = data["minor_completed_rounds"];
+    if (minorMap && typeof minorMap === "object") {
+      for (const rounds of Object.values(minorMap as Record<string, unknown>)) {
+        if (rounds && typeof rounds === "object") {
+          if (Object.values(rounds as Record<string, unknown>).some((value) => value === true)) {
+            return true;
+          }
+        }
+      }
+    }
+    return MINOR_ITEM_IDS.some((itemId) => minorCompletedRounds(profile, itemId) > 0);
+  }, [profile]);
+
   // Badge de messages non lus (compteur calculé depuis les conversations).
   const [unreadMessages, setUnreadMessages] = useState(0);
   useEffect(() => {
@@ -68,216 +95,311 @@ export function Home() {
   }, [uid]);
 
   const entries = useMemo<RadialEntry[]>(() => {
-    const chat: RadialEntry = {
-      id: "chat",
-      label: t("home.menu.chat", "Chat"),
-      icon: ICONS.MessageSquare,
-      color: "text-emerald-400",
-      onSelect: () => navigate("chatPage"),
+    // ── Menus reproduits à l'identique de l'application existante ──────────
+    // Toutes les entrées de chaque menu sont présentes. Seules celles de
+    // l'espace courant sont actives ; les autres restent grisées, comme à
+    // l'origine (elles correspondent à des sections pas encore construites).
+    type Def = {
+      id: string;
+      labelKey: string;
+      fallback: string;
+      icon: LucideIcon;
+      color: string;
+      action?: () => void;
     };
 
-    const switchPathway = (target: "bio" | "zoe") => async () => {
-      if (uid) await savePathway(uid, target);
+    const toEntry = (def: Def, active: boolean): RadialEntry => ({
+      id: def.id,
+      label: t(def.labelKey, def.fallback),
+      icon: def.icon,
+      color: def.color,
+      onSelect: def.action ?? (() => undefined),
+      disabled: !active,
+    });
+
+    const cinema: Def = {
+      id: "cinema",
+      labelKey: "home.menu.cinema",
+      fallback: "Ciné FOL",
+      icon: ICONS.Clapperboard,
+      color: "text-orange-400",
+      action: () => setShowCinema(true),
     };
 
-    // Contenu absent de l'application d'origine : on le dit, sans promesse de
-    // date. Les autres entrees ouvrent le contenu reellement porte.
-    const notPorted = (label: string) => () =>
-      setNotice(
-        t(
-          "phase.contentMissing",
-          "{{label}} : ce contenu n'existe pas dans l'application d'origine.",
-          { label },
-        ),
-      );
-
-    const openDimension = (pathway: "alpha" | "omega", dimension: string) => () =>
-      navigate("dimensionDetail", { pathway, dimension });
-
+    // ── Parcours enfant ────────────────────────────────────────────────────
     if (minor || pathway === "minor") {
-      return [
+      const defs: Def[] = [
         {
           id: "debut",
-          label: t("home.menu.debut", "DÉBUT"),
+          labelKey: "home.menu.debut",
+          fallback: "DÉBUT",
           icon: ICONS.Smile,
           color: "text-amber-400",
-          onSelect: enter("minorMenu"),
+          action: enter("minorMenu"),
         },
         {
           id: "soins",
-          label: t("home.menu.soins", "SOINS"),
+          labelKey: "home.menu.soins",
+          fallback: "SOINS",
           icon: ICONS.HeartPulse,
           color: "text-pink-400",
-          onSelect: enter("minorMenu"),
-        },
-        {
-          id: "provisions",
-          label: t("home.menu.provisions", "PROVISIONS"),
-          icon: ICONS.BookOpen,
-          color: "text-indigo-400",
-          onSelect: enter("minorMenu"),
-        },
-        {
-          id: "parcours",
-          label: t("home.menu.parcours", "PARCOURS"),
-          icon: ICONS.Church,
-          color: "text-yellow-400",
-          onSelect: enter("minorMenu"),
-        },
-        {
-          id: "cinema",
-          label: t("home.menu.cinema", "Ciné FOL"),
-          icon: ICONS.Clapperboard,
-          color: "text-orange-400",
-          onSelect: notPorted(t("home.menu.cinema", "Ciné FOL")),
-        },
-        {
-          id: "tresors",
-          label: t("home.menu.tresors", "TRÉSORS"),
-          icon: ICONS.Gem,
-          color: "text-emerald-400",
-          onSelect: enter("minorMenu"),
-        },
-        {
-          id: "entrainement",
-          label: t("home.menu.entrainement", "ENTRAÎNEMENT"),
-          icon: ICONS.Hexagon,
-          color: "text-purple-400",
-          onSelect: enter("minorMenu"),
-        },
-        {
-          id: "famille",
-          label: t("familyChat.title", "Ma famille"),
-          icon: ICONS.Users,
-          color: "text-emerald-400",
-          onSelect: () => navigate("familyChat"),
-        },
-        chat,
-      ];
-    }
-
-    if (pathway === "zoe") {
-      return [
-        {
-          id: "omega",
-          label: t("home.menu.omega", "Ωmega"),
-          icon: ICONS.Sparkles,
-          color: "text-gold-400",
-          onSelect: enter("omegaMenu"),
         },
         {
           id: "parole",
-          label: t("home.menu.parole", "Provision"),
+          labelKey: "home.menu.provisions",
+          fallback: "PROVISIONS",
+          icon: ICONS.BookOpen,
+          color: "text-indigo-400",
+        },
+        {
+          id: "tabernacle",
+          labelKey: "home.menu.parcours",
+          fallback: "PARCOURS",
+          icon: ICONS.Church,
+          color: "text-yellow-400",
+        },
+        cinema,
+        {
+          id: "tresor",
+          labelKey: "home.menu.tresors",
+          fallback: "TRÉSORS",
+          icon: ICONS.Gem,
+          color: "text-emerald-400",
+        },
+        {
+          id: "dimension",
+          labelKey: "home.menu.entrainement",
+          fallback: "ENTRAÎNEMENT",
+          icon: ICONS.Hexagon,
+          color: "text-purple-400",
+        },
+        {
+          id: "zoe",
+          labelKey: "home.menu.omega2",
+          fallback: "OMÉGA",
+          icon: ICONS.Sparkles,
+          color: "text-gold-400",
+        },
+        {
+          id: "chat",
+          labelKey: "home.menu.chat",
+          fallback: "Chat",
+          icon: ICONS.MessageSquare,
+          color: "text-emerald-400",
+          action: () => navigate("chatPage"),
+        },
+      ];
+      // Menu enfant d'origine : 9 entrées. Actives : début, chat, et cinéma
+      // dès qu'un tour est terminé. (« social » figurait dans les règles
+      // d'affichage d'origine mais pas dans la liste rendue : on conserve la
+      // liste exacte.)
+      const active = new Set(["debut", "chat"]);
+      if (hasCompletedQuiz) active.add("cinema");
+      return defs.map((def) => toEntry(def, active.has(def.id)));
+    }
+
+    // ── Parcours Zoé ───────────────────────────────────────────────────────
+    if (pathway === "zoe") {
+      const defs: Def[] = [
+        {
+          id: "zoe",
+          labelKey: "home.menu.omega",
+          fallback: "Ωmega",
+          icon: ICONS.Sparkles,
+          color: "text-gold-400",
+          action: enter("omegaMenu"),
+        },
+        {
+          id: "parole",
+          labelKey: "home.menu.parole",
+          fallback: "Provision",
           icon: ICONS.BookOpen,
           color: "text-slate-200",
-          onSelect: openDimension("omega", "parole"),
         },
         {
-          id: "entrainement",
-          label: t("home.menu.coeur", "Entraînement Ω"),
-          icon: ICONS.HeartPulse,
-          color: "text-red-400",
-          onSelect: enter("omegaMenu"),
-        },
-        {
-          id: "social",
-          label: t("home.menu.social", "Social"),
-          icon: ICONS.MessageCircleHeart,
-          color: "text-pink-400",
-          onSelect: () => navigate("socialPage"),
+          id: "dimension",
+          labelKey: "home.menu.entrainement",
+          fallback: "Entraînement",
+          icon: ICONS.Hexagon,
+          color: "text-purple-400",
         },
         {
           id: "groupe",
-          label: t("home.menu.groupe", "Groupe"),
+          labelKey: "home.menu.groupe",
+          fallback: "Groupe",
           icon: ICONS.Users,
           color: "text-indigo-400",
-          onSelect: () => navigate("groupPage"),
+          action: () => navigate("groupPage"),
         },
         {
-          id: "cinema",
-          label: t("home.menu.cinema", "Ciné FOL"),
-          icon: ICONS.Clapperboard,
-          color: "text-orange-400",
-          onSelect: notPorted(t("home.menu.cinema", "Ciné FOL")),
+          id: "social",
+          labelKey: "home.menu.social",
+          fallback: "Social",
+          icon: ICONS.MessageCircleHeart,
+          color: "text-pink-400",
+          action: () => navigate("socialPage"),
         },
         {
-          id: "familles",
-          label: t("family.title", "Familles"),
-          icon: ICONS.Users,
+          id: "coaching",
+          labelKey: "home.menu.coaching",
+          fallback: "Coaching",
+          icon: ICONS.Compass,
+          color: "text-teal-400",
+        },
+        {
+          id: "tabernacle",
+          labelKey: "home.menu.parcours",
+          fallback: "Parcours",
+          icon: ICONS.Church,
+          color: "text-gold-400",
+        },
+        {
+          id: "tresor",
+          labelKey: "home.menu.tresor",
+          fallback: "Trésor",
+          icon: ICONS.Gem,
           color: "text-emerald-400",
-          onSelect: () => navigate("familyPage"),
         },
-        chat,
+        cinema,
         {
-          id: "alpha",
-          label: t("home.menu.alpha", "αlpha"),
-          icon: ICONS.UserCircle,
-          color: "text-blue-400",
-          onSelect: () => void switchPathway("bio")(),
+          id: "coeur",
+          labelKey: "home.menu.coeur",
+          fallback: "Entraînement Ω",
+          icon: ICONS.HeartPulse,
+          color: "text-red-400",
+        },
+        {
+          id: "miroir",
+          labelKey: "home.menu.therapie",
+          fallback: "Thérapie",
+          icon: ICONS.Focus,
+          color: "text-slate-300",
+        },
+        {
+          id: "chat",
+          labelKey: "home.menu.chat",
+          fallback: "Chat",
+          icon: ICONS.MessageSquare,
+          color: "text-emerald-400",
+          action: () => navigate("chatPage"),
         },
       ];
+      const active = new Set(["zoe", "social", "groupe", "chat"]);
+      if (hasCompletedQuiz) active.add("cinema");
+      return defs.map((def) => toEntry(def, active.has(def.id)));
     }
 
-    return [
+    // ── Parcours Bio ───────────────────────────────────────────────────────
+    const defs: Def[] = [
       {
-        id: "alpha",
-        label: t("home.menu.alpha", "αlpha"),
+        id: "bio",
+        labelKey: "home.menu.alpha",
+        fallback: "αlpha",
         icon: ICONS.UserCircle,
         color: "text-blue-400",
-        onSelect: enter("alphaMenu"),
+        action: enter("alphaMenu"),
+      },
+      {
+        id: "tabernacle",
+        labelKey: "home.menu.parcours",
+        fallback: "Parcours",
+        icon: ICONS.Church,
+        color: "text-gold-400",
       },
       {
         id: "parole",
-        label: t("home.menu.parole", "Provision"),
+        labelKey: "home.menu.parole",
+        fallback: "Provision",
         icon: ICONS.BookOpen,
         color: "text-slate-200",
-        onSelect: openDimension("alpha", "parole"),
       },
       {
         id: "dimension",
-        label: t("home.menu.entrainement", "Entraînement α"),
+        labelKey: "home.menu.entrainement",
+        fallback: "Entraînement α",
         icon: ICONS.Hexagon,
         color: "text-purple-400",
-        onSelect: enter("alphaMenu"),
-      },
-      {
-        id: "social",
-        label: t("home.menu.social", "Social"),
-        icon: ICONS.MessageCircleHeart,
-        color: "text-pink-400",
-        onSelect: () => navigate("socialPage"),
       },
       {
         id: "groupe",
-        label: t("home.menu.groupe", "Groupe"),
+        labelKey: "home.menu.groupe",
+        fallback: "Groupe",
         icon: ICONS.Users,
         color: "text-indigo-400",
-        onSelect: () => navigate("groupPage"),
+        action: () => navigate("groupPage"),
       },
       {
-        id: "cinema",
-        label: t("home.menu.cinema", "Ciné FOL"),
-        icon: ICONS.Clapperboard,
-        color: "text-orange-400",
-        onSelect: notPorted(t("home.menu.cinema", "Ciné FOL")),
+        id: "social",
+        labelKey: "home.menu.social",
+        fallback: "Social",
+        icon: ICONS.MessageCircleHeart,
+        color: "text-pink-400",
+        action: () => navigate("socialPage"),
       },
       {
-        id: "familles",
-        label: t("family.title", "Familles"),
-        icon: ICONS.Users,
-        color: "text-emerald-400",
-        onSelect: () => navigate("familyPage"),
+        id: "coaching",
+        labelKey: "home.menu.coaching",
+        fallback: "Coaching",
+        icon: ICONS.Compass,
+        color: "text-teal-400",
       },
-      chat,
       {
         id: "zoe",
-        label: t("home.menu.omega", "Ωmega"),
+        labelKey: "home.menu.omega",
+        fallback: "Ωmega",
         icon: ICONS.Sparkles,
         color: "text-gold-400",
-        onSelect: () => void switchPathway("zoe")(),
+        action: enter("omegaMenu"),
+      },
+      {
+        id: "bio-zoe",
+        labelKey: "home.menu.bioZoe",
+        fallback: "α-Ω",
+        icon: ICONS.Dna,
+        color: "text-cyan-400",
+      },
+      {
+        id: "tresor",
+        labelKey: "home.menu.tresor",
+        fallback: "Trésor",
+        icon: ICONS.Gem,
+        color: "text-emerald-400",
+      },
+      cinema,
+      {
+        id: "coeur",
+        labelKey: "home.menu.coeur",
+        fallback: "Entraînement Ω",
+        icon: ICONS.HeartPulse,
+        color: "text-red-400",
+      },
+      {
+        id: "miroir",
+        labelKey: "home.menu.therapie",
+        fallback: "Thérapie",
+        icon: ICONS.Focus,
+        color: "text-slate-300",
+      },
+      {
+        id: "croissance",
+        labelKey: "home.menu.croissance",
+        fallback: "Croissance",
+        icon: ICONS.TrendingUp,
+        color: "text-green-400",
+      },
+      {
+        id: "chat",
+        labelKey: "home.menu.chat",
+        fallback: "Chat",
+        icon: ICONS.MessageSquare,
+        color: "text-emerald-400",
+        action: () => navigate("chatPage"),
       },
     ];
-  }, [minor, pathway, navigate, t, uid]);
+    const active = new Set(["bio", "social", "groupe", "chat"]);
+    if (hasCompletedQuiz) active.add("cinema");
+    return defs.map((def) => toEntry(def, active.has(def.id)));
+  }, [minor, pathway, navigate, t, hasCompletedQuiz]);
 
   return (
     <motion.div
@@ -401,6 +523,14 @@ export function Home() {
             setPortal(null);
             if (target) navigate(target);
           }}
+        />
+      )}
+
+      {/* Ciné FOL */}
+      {showCinema && (
+        <CineFolModal
+          minor={minor || pathway === "minor"}
+          onClose={() => setShowCinema(false)}
         />
       )}
 
