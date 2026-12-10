@@ -51,6 +51,67 @@ export function progressField(
   return `${pathway}_${dimension}_round_${round}_score`;
 }
 
+/**
+ * Nom du champ qui mémorise la DATE de réalisation de chaque tour.
+ * Même nom que la clé de l'application existante (elle était synchronisée sur
+ * le profil), donc les dates déjà enregistrées restent exploitables.
+ */
+export function completionDatesField(pathway: ContentPathway): string {
+  return `${pathway}_quiz_completion_dates`;
+}
+
+export type CompletionDates = Record<string, Record<string, string>>;
+
+/** Dates de réalisation enregistrées sur le profil. */
+export function completionDates(
+  profile: UserProfile | null | undefined,
+  pathway: ContentPathway,
+): CompletionDates {
+  const raw = (profile as Record<string, unknown> | null)?.[
+    completionDatesField(pathway)
+  ];
+  return raw && typeof raw === "object" ? (raw as CompletionDates) : {};
+}
+
+/** Lundi 00:00 de la semaine en cours. */
+function currentWeekStart(): Date {
+  const now = new Date();
+  const day = now.getDay();
+  const daysSinceMonday = day === 0 ? 6 : day - 1;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - daysSinceMonday);
+  monday.setHours(0, 0, 0, 0);
+  return monday;
+}
+
+/** Date de réalisation d'un tour, ou `null`. */
+export function roundCompletionDate(
+  profile: UserProfile | null | undefined,
+  pathway: ContentPathway,
+  dimension: string,
+  round: number,
+): Date | null {
+  const iso = completionDates(profile, pathway)?.[dimension]?.[String(round)];
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Un tour déjà réalisé CETTE SEMAINE est verrouillé jusqu'au lundi suivant
+ * (règle de l'application d'origine). Le verrou est indépendant du score.
+ */
+export function isRoundLockedThisWeek(
+  profile: UserProfile | null | undefined,
+  pathway: ContentPathway,
+  dimension: string,
+  round: number,
+): boolean {
+  const date = roundCompletionDate(profile, pathway, dimension, round);
+  if (!date) return false;
+  return date >= currentWeekStart();
+}
+
 /** Score enregistré pour un tour, ou `null` s'il n'a pas été fait. */
 export function roundScore(
   profile: UserProfile | null | undefined,
@@ -103,21 +164,35 @@ export function completedRounds(
 }
 
 /**
- * Enregistre le score d'un tour sur le profil de l'utilisateur.
- * Écriture EXPLICITE et ciblée : un seul champ, avec le nom historique.
+ * Enregistre le score d'un tour ET sa date de réalisation.
+ *
+ * Deux champs écrits explicitement : le score historique
+ * (`alpha_parole_round_1_score`) et la carte des dates
+ * (`alpha_quiz_completion_dates`), qui pilote le verrou hebdomadaire.
  */
 export async function saveRoundScore(params: {
   uid: string;
+  profile: UserProfile | null | undefined;
   pathway: ContentPathway;
   dimension: string;
   round: number;
   score: number;
 }): Promise<void> {
+  const dates = completionDates(params.profile, params.pathway);
+  const nextDates: CompletionDates = {
+    ...dates,
+    [params.dimension]: {
+      ...(dates[params.dimension] ?? {}),
+      [String(params.round)]: new Date().toISOString(),
+    },
+  };
+
   await setDoc(
     doc(db, "users", params.uid),
     {
       [progressField(params.pathway, params.dimension, params.round)]:
         params.score,
+      [completionDatesField(params.pathway)]: nextDates,
       updatedAt: serverTimestamp(),
     },
     { merge: true },

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Check, ChevronRight, Lock, Loader2 } from "lucide-react";
@@ -10,6 +10,7 @@ import {
   ROUNDS_PER_DIMENSION,
   completedRounds,
   hasContent,
+  isRoundLockedThisWeek,
   isRoundUnlocked,
   roundScore,
   roundValues,
@@ -43,6 +44,33 @@ export function DimensionDetailPage() {
   const [selected, setSelected] = useState<number[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Chronomètre du questionnaire : 90 secondes, comme dans l'application
+  // d'origine. À zéro, le questionnaire se ferme sans enregistrer.
+  const [timeLeft, setTimeLeft] = useState(90);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (selectedRound === null) return;
+    setTimeLeft(90);
+    const timer = window.setInterval(() => {
+      setTimeLeft((value) => (value <= 1 ? 0 : value - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [selectedRound]);
+
+  useEffect(() => {
+    if (selectedRound === null) return;
+    if (timeLeft > 0) return;
+    setSelectedRound(null);
+    setSelected([]);
+    setNotice(
+      t(
+        "pathway.timeUp",
+        "Temps écoulé : le questionnaire se termine sans enregistrer. Tu peux le reprendre plus tard.",
+      ),
+    );
+  }, [timeLeft, selectedRound, t]);
 
   const contentAvailable = hasContent(pathway, dimensionId);
   const done = completedRounds(profile, pathway, dimensionId);
@@ -101,6 +129,7 @@ export function DimensionDetailPage() {
       );
       await saveRoundScore({
         uid,
+        profile,
         pathway,
         dimension: dimensionId,
         round: selectedRound,
@@ -185,22 +214,36 @@ export function DimensionDetailPage() {
             {Array.from({ length: ROUNDS_PER_DIMENSION }, (_, index) => index + 1).map(
               (round) => {
                 const score = roundScore(profile, pathway, dimensionId, round);
-                const unlocked = isRoundUnlocked(profile, pathway, dimensionId, round);
+                const progressionOpen = isRoundUnlocked(
+                  profile,
+                  pathway,
+                  dimensionId,
+                  round,
+                );
+                // Fait cette semaine : verrouillé jusqu'au lundi suivant.
+                const weekLocked = isRoundLockedThisWeek(
+                  profile,
+                  pathway,
+                  dimensionId,
+                  round,
+                );
+                const open = progressionOpen && !weekLocked;
                 return (
                   <button
                     key={round}
                     type="button"
-                    disabled={!unlocked}
+                    disabled={!open}
                     onClick={() => {
                       setSelectedRound(round);
                       setSelected([]);
                       setError(null);
+                      setNotice(null);
                     }}
                     className={cn(
                       "flex w-full items-center gap-3 rounded-2xl border p-4 text-left shadow-sm transition-all",
-                      unlocked
+                      open
                         ? "border-slate-100 bg-white hover:border-gold-400 active:scale-[0.99]"
-                        : "cursor-not-allowed border-slate-100 bg-white/50 opacity-60",
+                        : "cursor-not-allowed border-slate-100 bg-white/60",
                     )}
                   >
                     <span
@@ -208,7 +251,7 @@ export function DimensionDetailPage() {
                         "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold",
                         score !== null
                           ? "bg-emerald-100 text-emerald-700"
-                          : unlocked
+                          : open
                             ? "bg-slate-100 text-slate-600"
                             : "bg-slate-100 text-slate-400",
                       )}
@@ -220,14 +263,19 @@ export function DimensionDetailPage() {
                         {t("pathway.round", "Tour {{round}}", { round })}
                       </span>
                       <span className="block text-[11px] text-slate-400">
-                        {score !== null
-                          ? t("pathway.score", "Score : {{score}}", { score })
-                          : unlocked
-                            ? t("pathway.available", "Disponible")
-                            : t("pathway.locked", "Terminez le tour précédent")}
+                        {weekLocked
+                          ? t(
+                              "pathway.doneThisWeek",
+                              "Fait cette semaine — de nouveau lundi",
+                            )
+                          : score !== null
+                            ? t("pathway.score", "Score : {{score}}", { score })
+                            : open
+                              ? t("pathway.available", "Disponible")
+                              : t("pathway.locked", "Terminez le tour précédent")}
                       </span>
                     </span>
-                    {unlocked ? (
+                    {open ? (
                       <ChevronRight size={16} className="shrink-0 text-slate-300" />
                     ) : (
                       <Lock size={14} className="shrink-0 text-slate-400" />
@@ -239,6 +287,11 @@ export function DimensionDetailPage() {
           </div>
         )}
 
+        {notice && (
+          <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-800">
+            {notice}
+          </p>
+        )}
         {error && (
           <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">
             {error}
@@ -252,8 +305,19 @@ export function DimensionDetailPage() {
           <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-gold-500">
+                <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-gold-500">
                   {t("pathway.round", "Tour {{round}}", { round: selectedRound })}
+                  <span
+                    className={cn(
+                      "rounded px-1.5 py-0.5 font-mono text-[10px]",
+                      timeLeft <= 15
+                        ? "bg-rose-100 text-rose-700"
+                        : "bg-slate-100 text-slate-600",
+                    )}
+                  >
+                    {Math.floor(timeLeft / 60)}:
+                    {String(timeLeft % 60).padStart(2, "0")}
+                  </span>
                 </p>
                 <h2 className="mt-1 text-base font-semibold leading-snug text-slate-900">
                   {question}

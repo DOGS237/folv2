@@ -296,3 +296,17 @@ web) + `docs/DEPLOY.md` (procédure) + `firestore.rules` (règles à publier).
   Les entrées non actives restent **visibles et grisées**, comme à l'origine.
 - Menu radial adapté aux menus complets : double anneau et icônes compactes
   au-delà de 10 entrées.
+
+### 3. Écrans Alpha/Oméga en version riche ✅
+
+- **Verrou hebdomadaire** : un tour déjà réalisé cette semaine est verrouillé
+  jusqu'au lundi suivant (« Fait cette semaine — de nouveau lundi »), règle de
+  l'application d'origine. La date de réalisation est enregistrée dans
+  `<alpha|omega>_quiz_completion_dates` sur le profil — **même nom de champ**
+  que l'ancienne clé locale, donc déjà synchronisée pour les comptes existants.
+- **Verrou de progression** : un tour exige le précédent terminé.
+- **Chronomètre de 90 secondes** sur chaque questionnaire ; à zéro il se ferme
+  sans enregistrer, pour reprendre plus tard.
+- **Tableau de bord** : progression globale animée, pourcentage et barre par
+  dimension, widget de gamification.
+- **Animations** : apparition décalée des cartes de dimension.
