@@ -349,3 +349,20 @@ collection, aucun champ nouveau.
 | **Entraînement** | tours disponibles à reprendre, ou message quand tout est fait cette semaine |
 
 **Conséquence** : plus aucune entrée de menu n'est grisée sans destination.
+
+### Correctif — dimensions manquantes du parcours Oméga
+
+L'ancien `OmegaMenu` listait **15 dimensions** ; FOLV2 n'en avait que **10**.
+Les cinq manquantes ont été ajoutées avec leurs libellés, descriptions et
+icônes d'origine : **Fruits, Dons, Discipulat, Témoignage, Évaluation**.
+
+| Parcours | Ancienne application | FOLV2 |
+|---|---|---|
+| Bio (αlpha) | 10 dimensions | **10** ✅ |
+| Zoé (Ωmega) | 15 dimensions | **15** ✅ |
+
+À noter : dans l'application d'origine, seules **7** de ces 15 dimensions ont un
+questionnaire (parole, prière, émotions, environnement, social, cognitif,
+corps). Les 8 autres — famille, finance, travail, fruits, dons, discipulat,
+témoignage, évaluation — n'ont aucun contenu : leur écran l'annonce clairement,
+comme avant.

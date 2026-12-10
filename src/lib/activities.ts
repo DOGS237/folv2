@@ -12,11 +12,15 @@ import {
   Briefcase,
   Church,
   Clapperboard,
+  ClipboardCheck,
+  Coins,
   Compass,
   Dna,
   Flame,
   Focus,
   Gem,
+  Gift,
+  GraduationCap,
   Heart,
   HeartPulse,
   Hexagon,
@@ -24,13 +28,14 @@ import {
   Leaf,
   MessageCircleHeart,
   MessageSquare,
+  Quote,
   Smile,
   Sparkles,
+  Sprout,
   TrendingUp,
   UserCircle,
   Users,
   Wallet,
-  Coins,
   type LucideIcon,
 } from "lucide-react";
 
@@ -210,6 +215,48 @@ export const ZOE_DIMENSIONS: Dimension[] = [
       "Contrôle affectif constructif, intelligence émotionnelle et sérénité intérieure.",
     icon: Smile,
     color: "text-pink-500",
+  },
+  // Ces cinq dimensions existent dans l'application d'origine (menu Oméga à
+  // 15 dimensions) mais n'y ont pas de questionnaire : leur écran l'annonce.
+  {
+    id: "fruits",
+    label: "FRUITS",
+    description:
+      "Expression de l'intégrité morale, de la grâce, de la douceur et du sang-froid.",
+    icon: Sprout,
+    color: "text-green-600",
+  },
+  {
+    id: "dons",
+    label: "DONS",
+    description:
+      "Développement de vos talents personnels et mise à profit bénévole pour autrui.",
+    icon: Gift,
+    color: "text-amber-600",
+  },
+  {
+    id: "discipulat",
+    label: "DISCIPULAT",
+    description:
+      "Parcours d'apprentissage guidé et transmission intègre du savoir.",
+    icon: GraduationCap,
+    color: "text-indigo-500",
+  },
+  {
+    id: "temoignage",
+    label: "TÉMOIGNAGE",
+    description:
+      "Partage inspirant d'anecdotes édifiantes et parcours de transformation vécus.",
+    icon: Quote,
+    color: "text-rose-500",
+  },
+  {
+    id: "evaluation",
+    label: "ÉVALUATION",
+    description:
+      "Examen personnel rigoureux des forces de l'être et stratégies d'évolution.",
+    icon: ClipboardCheck,
+    color: "text-cyan-600",
   },
 ];
 
