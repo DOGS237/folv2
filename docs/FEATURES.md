@@ -329,3 +329,23 @@ assumé, plus utile qu'un écran vide) et le dit.
   affichée dans l'espace enfant.
 - Contenu : question + observations par dimension, issus des traductions
   (`minor.questions.<dimension>`), sélection multiple.
+
+### 5. Sections du menu radial ✅
+
+Constat : dans l'application d'origine, Trésor / Coaching / Miroir / Croissance /
+Tabernacle / α-Ω / Entraînement étaient des entrées de menu **sans écran**
+(aucune destination dans le code). Elles sont donc construites ici, en
+n'utilisant **que les données déjà présentes** (progression du profil) — aucune
+collection, aucun champ nouveau.
+
+| Section | Contenu |
+|---|---|
+| **Trésor** | points, tours terminés, récompenses dérivées (premier pas, score positif, dimension terminée, parcours à 50 %) |
+| **Coaching** | repères qui s'adaptent à l'avancement réel (démarrage, reprise hebdomadaire, focus, approfondissement, rythme) |
+| **Miroir / Thérapie** | questions de retour sur soi, affichage seul — rien n'est enregistré |
+| **Croissance** | progression globale animée + détail par dimension |
+| **Tabernacle / Parcours** | liste des dimensions avec le prochain tour réellement disponible |
+| **α-Ω** | les deux parcours côte à côte (progression de chacun) + accès direct |
+| **Entraînement** | tours disponibles à reprendre, ou message quand tout est fait cette semaine |
+
+**Conséquence** : plus aucune entrée de menu n'est grisée sans destination.

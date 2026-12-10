@@ -33,6 +33,8 @@ import { SocialPage } from "./screens/SocialPage";
 import { CountryDetailPage } from "./screens/CountryDetailPage";
 import { AdminReportsPage } from "./screens/AdminReportsPage";
 import { DimensionDetailPage } from "./screens/DimensionDetailPage";
+import { RadialSectionPage } from "./screens/RadialSectionPage";
+import type { RadialSectionId } from "./lib/sections";
 import { MinorActivitiesPage } from "./screens/MinorActivitiesPage";
 import { startPresence } from "./lib/presence";
 import { publishMyDirectoryProfile } from "./lib/directory";
@@ -75,7 +77,13 @@ const LABEL_BY_SCREEN: Partial<Record<Screen, string>> = {
   adminReports: "Signalements",
 };
 
-function ScreenHost({ screen }: { screen: Screen }) {
+function ScreenHost({
+  screen,
+  params,
+}: {
+  screen: Screen;
+  params: Record<string, string>;
+}) {
   switch (screen) {
     case "splash":
       return <Splash />;
@@ -109,6 +117,12 @@ function ScreenHost({ screen }: { screen: Screen }) {
       return <ChatPage />;
     case "dimensionDetail":
       return <DimensionDetailPage />;
+    case "radialSection":
+      return (
+        <RadialSectionPage
+          section={(params.section || "tresor") as RadialSectionId}
+        />
+      );
     case "groupPage":
       return <GroupPage />;
     case "socialPage":
@@ -154,7 +168,7 @@ function PhasePlaceholder({ label, phase }: { label: string; phase: string }) {
 }
 
 function Shell() {
-  const { screen, navigate } = useRouter();
+  const { screen, params, navigate } = useRouter();
   const { status, uid, profile } = useSession();
   const { replace } = useRouter();
   const [joinNotice, setJoinNotice] = useState<{ ownerName: string } | null>(
@@ -229,7 +243,7 @@ function Shell() {
 
   return (
     <div className="relative min-h-[100dvh] w-full overflow-hidden bg-brand-50">
-      <ScreenHost screen={screen} />
+      <ScreenHost screen={screen} params={params} />
 
       {joinNotice && (
         <div className="pointer-events-none fixed inset-x-0 top-3 z-[120] flex justify-center px-3">

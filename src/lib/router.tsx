@@ -34,6 +34,7 @@ export type Screen =
   | "familyLink"
   | "familyChat"
   | "dimensionDetail"
+  | "radialSection"
   | "chatPage"
   | "countryDetail"
   | "adminReports";

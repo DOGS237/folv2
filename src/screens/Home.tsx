@@ -108,14 +108,54 @@ export function Home() {
       action?: () => void;
     };
 
-    const toEntry = (def: Def, active: boolean): RadialEntry => ({
+    const toEntry = (def: Def): RadialEntry => ({
       id: def.id,
       label: t(def.labelKey, def.fallback),
       icon: def.icon,
       color: def.color,
-      onSelect: def.action ?? (() => undefined),
-      disabled: !active,
+      onSelect: def.action ?? openSection(def.id),
     });
+
+    /**
+     * Destination par défaut : les sections du menu radial (Trésor, Coaching,
+     * Miroir, Croissance, Parcours, α-Ω, Entraînement). Les activités enfant
+     * restent regroupées dans leur écran d'activités.
+     */
+    const openSection = (id: string) => () => {
+      const sectionByItem: Record<string, string> = {
+        tresor: "tresor",
+        tresors: "tresor",
+        coaching: "coaching",
+        miroir: "miroir",
+        croissance: "croissance",
+        tabernacle: "tabernacle",
+        parcours: "tabernacle",
+        biozoe: "biozoe",
+        "bio-zoe": "biozoe",
+        dimension: "entrainement",
+        coeur: "entrainement",
+        entrainement: "entrainement",
+      };
+      const section = sectionByItem[id];
+      if (section) {
+        navigate("radialSection", { section });
+        return;
+      }
+      // Activités de l'espace enfant : tout vit dans leur écran dédié.
+      if (
+        ["debut", "soins", "provisions", "parcours", "zoe", "omega2"].includes(id)
+      ) {
+        navigate("minorMenu");
+        return;
+      }
+      // Provision : la dimension « Parole » du parcours courant.
+      if (id === "parole") {
+        navigate("dimensionDetail", {
+          pathway: pathway === "minor" ? "alpha" : pathway === "zoe" ? "omega" : "alpha",
+          dimension: "parole",
+        });
+      }
+    };
 
     const cinema: Def = {
       id: "cinema",
@@ -193,9 +233,7 @@ export function Home() {
       // dès qu'un tour est terminé. (« social » figurait dans les règles
       // d'affichage d'origine mais pas dans la liste rendue : on conserve la
       // liste exacte.)
-      const active = new Set(["debut", "chat"]);
-      if (hasCompletedQuiz) active.add("cinema");
-      return defs.map((def) => toEntry(def, active.has(def.id)));
+      return defs.map(toEntry);
     }
 
     // ── Parcours Zoé ───────────────────────────────────────────────────────
@@ -284,9 +322,7 @@ export function Home() {
           action: () => navigate("chatPage"),
         },
       ];
-      const active = new Set(["zoe", "social", "groupe", "chat"]);
-      if (hasCompletedQuiz) active.add("cinema");
-      return defs.map((def) => toEntry(def, active.has(def.id)));
+      return defs.map(toEntry);
     }
 
     // ── Parcours Bio ───────────────────────────────────────────────────────
@@ -396,9 +432,7 @@ export function Home() {
         action: () => navigate("chatPage"),
       },
     ];
-    const active = new Set(["bio", "social", "groupe", "chat"]);
-    if (hasCompletedQuiz) active.add("cinema");
-    return defs.map((def) => toEntry(def, active.has(def.id)));
+    return defs.map(toEntry);
   }, [minor, pathway, navigate, t, hasCompletedQuiz]);
 
   return (
