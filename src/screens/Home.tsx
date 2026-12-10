@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
-import { LogOut } from "lucide-react";
+import { LogOut, UserCog } from "lucide-react";
 import { RadialMenu } from "../components/RadialMenu";
 import { LanguageSwitcher } from "../components/ui/LanguageSwitcher";
+import { MenuEntrancePortal, type PortalTheme } from "../components/MenuEntrancePortal";
+import { GamificationWidget } from "../components/GamificationWidget";
+import { ProfileEditModal } from "../components/ProfileEditModal";
 import { useRouter } from "../lib/router";
 import { useSession } from "../lib/session";
 import { savePathway } from "../lib/auth";
@@ -34,6 +37,21 @@ export function Home() {
 
   // Entrées non construites : elles annoncent leur phase au lieu de naviguer.
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Portail d'entrée (transition vers un parcours) et édition du profil.
+  const [portal, setPortal] = useState<PortalTheme | null>(null);
+  const [showProfileEdit, setShowProfileEdit] = useState(false);
+  const pendingTarget = useRef<"alphaMenu" | "omegaMenu" | "minorMenu" | null>(
+    null,
+  );
+
+  /** Ouvre le portail du parcours, puis l'écran visé une fois l'animation finie. */
+  const enter = (target: "alphaMenu" | "omegaMenu" | "minorMenu") => () => {
+    pendingTarget.current = target;
+    setPortal(
+      target === "alphaMenu" ? "bio" : target === "omegaMenu" ? "zoe" : "minor",
+    );
+  };
 
   // Badge de messages non lus (compteur calculé depuis les conversations).
   const [unreadMessages, setUnreadMessages] = useState(0);
@@ -83,28 +101,28 @@ export function Home() {
           label: t("home.menu.debut", "DÉBUT"),
           icon: ICONS.Smile,
           color: "text-amber-400",
-          onSelect: () => navigate("minorMenu"),
+          onSelect: enter("minorMenu"),
         },
         {
           id: "soins",
           label: t("home.menu.soins", "SOINS"),
           icon: ICONS.HeartPulse,
           color: "text-pink-400",
-          onSelect: () => navigate("minorMenu"),
+          onSelect: enter("minorMenu"),
         },
         {
           id: "provisions",
           label: t("home.menu.provisions", "PROVISIONS"),
           icon: ICONS.BookOpen,
           color: "text-indigo-400",
-          onSelect: () => navigate("minorMenu"),
+          onSelect: enter("minorMenu"),
         },
         {
           id: "parcours",
           label: t("home.menu.parcours", "PARCOURS"),
           icon: ICONS.Church,
           color: "text-yellow-400",
-          onSelect: () => navigate("minorMenu"),
+          onSelect: enter("minorMenu"),
         },
         {
           id: "cinema",
@@ -118,14 +136,14 @@ export function Home() {
           label: t("home.menu.tresors", "TRÉSORS"),
           icon: ICONS.Gem,
           color: "text-emerald-400",
-          onSelect: () => navigate("minorMenu"),
+          onSelect: enter("minorMenu"),
         },
         {
           id: "entrainement",
           label: t("home.menu.entrainement", "ENTRAÎNEMENT"),
           icon: ICONS.Hexagon,
           color: "text-purple-400",
-          onSelect: () => navigate("minorMenu"),
+          onSelect: enter("minorMenu"),
         },
         {
           id: "famille",
@@ -145,7 +163,7 @@ export function Home() {
           label: t("home.menu.omega", "Ωmega"),
           icon: ICONS.Sparkles,
           color: "text-gold-400",
-          onSelect: () => navigate("omegaMenu"),
+          onSelect: enter("omegaMenu"),
         },
         {
           id: "parole",
@@ -159,7 +177,7 @@ export function Home() {
           label: t("home.menu.coeur", "Entraînement Ω"),
           icon: ICONS.HeartPulse,
           color: "text-red-400",
-          onSelect: () => navigate("omegaMenu"),
+          onSelect: enter("omegaMenu"),
         },
         {
           id: "social",
@@ -206,7 +224,7 @@ export function Home() {
         label: t("home.menu.alpha", "αlpha"),
         icon: ICONS.UserCircle,
         color: "text-blue-400",
-        onSelect: () => navigate("alphaMenu"),
+        onSelect: enter("alphaMenu"),
       },
       {
         id: "parole",
@@ -220,7 +238,7 @@ export function Home() {
         label: t("home.menu.entrainement", "Entraînement α"),
         icon: ICONS.Hexagon,
         color: "text-purple-400",
-        onSelect: () => navigate("alphaMenu"),
+        onSelect: enter("alphaMenu"),
       },
       {
         id: "social",
@@ -302,6 +320,14 @@ export function Home() {
             <LanguageSwitcher variant="light" />
             <button
               type="button"
+              onClick={() => setShowProfileEdit(true)}
+              className="rounded-full border border-white/20 bg-white/10 p-2 text-slate-200 hover:text-gold-300 transition-colors"
+              aria-label={t("home.editProfile", "Modifier mon profil")}
+            >
+              <UserCog size={16} />
+            </button>
+            <button
+              type="button"
               onClick={() => void signOut()}
               className="rounded-full border border-white/20 bg-white/10 p-2 text-slate-200 hover:text-rose-300 transition-colors"
               aria-label={t("common.logout", "Se déconnecter")}
@@ -310,6 +336,20 @@ export function Home() {
             </button>
           </div>
         </header>
+
+        {/* Progression (gamification calculée depuis le profil) */}
+        <div className="px-5 pb-1">
+          <GamificationWidget
+            profile={profile}
+            pathway={
+              minor || pathway === "minor"
+                ? "minor"
+                : pathway === "zoe"
+                  ? "omega"
+                  : "alpha"
+            }
+          />
+        </div>
 
         {/* Menu radial */}
         <div className="flex flex-1 items-center justify-center px-4 pb-8">
@@ -350,6 +390,24 @@ export function Home() {
           </div>
         )}
       </div>
+
+      {/* Portail d'entrée dans un parcours */}
+      {portal && (
+        <MenuEntrancePortal
+          theme={portal}
+          onComplete={() => {
+            const target = pendingTarget.current;
+            pendingTarget.current = null;
+            setPortal(null);
+            if (target) navigate(target);
+          }}
+        />
+      )}
+
+      {/* Édition du profil */}
+      {showProfileEdit && (
+        <ProfileEditModal onClose={() => setShowProfileEdit(false)} />
+      )}
     </motion.div>
   );
 }

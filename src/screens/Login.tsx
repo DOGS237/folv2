@@ -12,6 +12,7 @@ import {
   signInWithEmail,
 } from "../lib/auth";
 import { signInWithGoogleUniversal, describeGoogleAuthError } from "../lib/googleAuth";
+import { FirebaseDomainErrorModal } from "../components/FirebaseDomainErrorModal";
 import {
   clearChildRegistrationIntent,
   consumeChildRegistrationIntent,
@@ -34,6 +35,7 @@ export function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [showDomainModal, setShowDomainModal] = useState(false);
 
   const goAfterLogin = async () => {
     // Intention « créer un compte pour mon enfant » : le formulaire enfant
@@ -71,7 +73,9 @@ export function Login() {
       await signInWithGoogleUniversal();
       await goAfterLogin();
     } catch (googleError) {
-      setError(describeGoogleAuthError(googleError, t).message);
+      const described = describeGoogleAuthError(googleError, t);
+      setError(described.message);
+      if (described.isDomainError) setShowDomainModal(true);
     } finally {
       setIsLoading(false);
     }
@@ -220,6 +224,10 @@ export function Login() {
           </p>
         )}
       </div>
+
+      {showDomainModal && (
+        <FirebaseDomainErrorModal onClose={() => setShowDomainModal(false)} />
+      )}
     </motion.div>
   );
 }

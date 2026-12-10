@@ -257,3 +257,25 @@ liste de vérification ci-dessus ; c'est elle qui fait foi.
 
 **Livrable** : `C:\Users\UsEr\Documents\Harness\FOLV2-hostinger.zip` (archive
 web) + `docs/DEPLOY.md` (procédure) + `firestore.rules` (règles à publier).
+
+## Compléments — nouveau backlog (demande utilisateur)
+
+| # | Élément | État |
+|---|---|---|
+| 1 | Expérience visuelle d'entrée : portail animé, widget de gamification, édition du profil, modale d'erreur de domaine | ✅ FAIT |
+| 2 | Ciné FOL (galerie vidéo par parcours) | à faire |
+| 3 | Écrans Alpha/Oméga en version riche (progression hebdomadaire, verrous, animations) | à faire |
+| 4 | Menu enfant complet (choix de tranche d'âge, tours à limites) | à faire |
+| 5 | Sections du menu radial (Trésor, Coaching, Miroir, Croissance, Tabernacle, α-Ω, Entraînement) | à faire |
+
+### 1. Expérience visuelle d'entrée ✅
+
+- `MenuEntrancePortal` : deux portes se ferment puis s'ouvrent sur le parcours,
+  lumière et libellé thématiques (bio / zoe / enfant). Durée courte (≈ 1,2 s).
+  Déclenché à l'entrée dans les menus, pas à chaque écran.
+- `GamificationWidget` : niveau, points et progression **dérivés du profil**
+  (aucun compteur séparé, donc aucune désynchronisation possible).
+- `ProfileEditModal` : nom, téléphone, photo (URL) — écriture explicite des
+  seuls champs modifiés.
+- `FirebaseDomainErrorModal` : aide au déploiement (domaine à autoriser dans
+  Firebase), affichée quand l'erreur détectée est bien celle-là.
