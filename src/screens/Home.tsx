@@ -110,10 +110,12 @@ export function Home() {
   }, [uid]);
 
   const entries = useMemo<RadialEntry[]>(() => {
-    // ── Menus reproduits à l'identique de l'application existante ──────────
-    // Toutes les entrées de chaque menu sont présentes. Seules celles de
-    // l'espace courant sont actives ; les autres restent grisées, comme à
-    // l'origine (elles correspondent à des sections pas encore construites).
+    // ═══════════════════════════════════════════════════════════════════════
+    // REPRODUCTION EXACTE du menu principal de l'application d'origine.
+    //
+    // Mêmes listes (14 / 12 / 9 entrées), mêmes entrées actives ou grisées,
+    // mêmes destinations. Rien n'est ajouté, rien n'est réordonné.
+    // ═══════════════════════════════════════════════════════════════════════
     type Def = {
       id: string;
       labelKey: string;
@@ -123,54 +125,15 @@ export function Home() {
       action?: () => void;
     };
 
-    const toEntry = (def: Def): RadialEntry => ({
+    const toEntry = (def: Def, active: boolean): RadialEntry => ({
       id: def.id,
       label: t(def.labelKey, def.fallback),
       icon: def.icon,
       color: def.color,
-      onSelect: def.action ?? openSection(def.id),
+      // Une entrée inactive n'a volontairement aucune action.
+      onSelect: def.action ?? (() => undefined),
+      disabled: !active,
     });
-
-    /**
-     * Destination par défaut : les sections du menu radial (Trésor, Coaching,
-     * Miroir, Croissance, Parcours, α-Ω, Entraînement). Les activités enfant
-     * restent regroupées dans leur écran d'activités.
-     */
-    const openSection = (id: string) => () => {
-      const sectionByItem: Record<string, string> = {
-        tresor: "tresor",
-        tresors: "tresor",
-        coaching: "coaching",
-        miroir: "miroir",
-        croissance: "croissance",
-        tabernacle: "tabernacle",
-        parcours: "tabernacle",
-        biozoe: "biozoe",
-        "bio-zoe": "biozoe",
-        dimension: "entrainement",
-        coeur: "entrainement",
-        entrainement: "entrainement",
-      };
-      const section = sectionByItem[id];
-      if (section) {
-        navigate("radialSection", { section });
-        return;
-      }
-      // Activités de l'espace enfant : tout vit dans leur écran dédié.
-      if (
-        ["debut", "soins", "provisions", "parcours", "zoe", "omega2"].includes(id)
-      ) {
-        navigate("minorMenu");
-        return;
-      }
-      // Provision : la dimension « Parole » du parcours courant.
-      if (id === "parole") {
-        navigate("dimensionDetail", {
-          pathway: pathway === "minor" ? "alpha" : pathway === "zoe" ? "omega" : "alpha",
-          dimension: "parole",
-        });
-      }
-    };
 
     const cinema: Def = {
       id: "cinema",
@@ -181,7 +144,10 @@ export function Home() {
       action: () => setShowCinema(true),
     };
 
-    // ── Parcours enfant ────────────────────────────────────────────────────
+    // Les autres entrées de l'ancien menu n'avaient AUCUNE destination : elles
+    // restent grisées et inertes ici aussi.
+
+    // ── Parcours enfant : MINOR_MENU_ITEMS (9 entrées) ─────────────────────
     if (minor || pathway === "minor") {
       const defs: Def[] = [
         {
@@ -244,14 +210,12 @@ export function Home() {
           action: () => navigate("chatPage"),
         },
       ];
-      // Menu enfant d'origine : 9 entrées. Actives : début, chat, et cinéma
-      // dès qu'un tour est terminé. (« social » figurait dans les règles
-      // d'affichage d'origine mais pas dans la liste rendue : on conserve la
-      // liste exacte.)
-      return defs.map(toEntry);
+      const active = new Set(["debut", "chat"]);
+      if (hasCompletedQuiz) active.add("cinema");
+      return defs.map((def) => toEntry(def, active.has(def.id)));
     }
 
-    // ── Parcours Zoé ───────────────────────────────────────────────────────
+    // ── Parcours Zoé : ZOE_MENU_ITEMS (12 entrées) ─────────────────────────
     if (pathway === "zoe") {
       const defs: Def[] = [
         {
@@ -337,10 +301,12 @@ export function Home() {
           action: () => navigate("chatPage"),
         },
       ];
-      return defs.map(toEntry);
+      const active = new Set(["zoe", "social", "groupe", "chat"]);
+      if (hasCompletedQuiz) active.add("cinema");
+      return defs.map((def) => toEntry(def, active.has(def.id)));
     }
 
-    // ── Parcours Bio ───────────────────────────────────────────────────────
+    // ── Parcours Bio : MENU_ITEMS (14 entrées, sans « Chat ») ──────────────
     const defs: Def[] = [
       {
         id: "bio",
@@ -438,16 +404,10 @@ export function Home() {
         icon: ICONS.TrendingUp,
         color: "text-green-400",
       },
-      {
-        id: "chat",
-        labelKey: "home.menu.chat",
-        fallback: "Chat",
-        icon: ICONS.MessageSquare,
-        color: "text-emerald-400",
-        action: () => navigate("chatPage"),
-      },
     ];
-    return defs.map(toEntry);
+    const active = new Set(["bio", "social", "groupe"]);
+    if (hasCompletedQuiz) active.add("cinema");
+    return defs.map((def) => toEntry(def, active.has(def.id)));
   }, [minor, pathway, navigate, t, hasCompletedQuiz]);
 
   return (

@@ -379,3 +379,26 @@ l'impression que le menu Oméga contenait un bouton αlpha.
 Correction : l'entrée dans un espace enregistre de nouveau le parcours
 (`bio` pour αlpha, `zoe` pour Ωmega). Le menu enfant n'écrit rien : le type de
 compte n'est pas un choix de menu.
+
+### Correctif majeur — menu principal strictement identique à l'original
+
+Reproduction EXACTE du menu principal de l'application existante : mêmes
+listes, même ordre, mêmes entrées actives ou grisées, mêmes destinations.
+Les ajouts que j'avais faits (activation de toutes les entrées, « Chat » ajouté
+au menu Bio, destinations inventées vers les nouvelles sections) sont retirés.
+
+| Parcours | Entrées (ordre de l'original) | Actives |
+|---|---|---|
+| **Bio** | 14 : αlpha, Parcours, Provision, Entraînement α, Groupe, Social, Coaching, Ωmega, α-Ω, Trésor, Ciné FOL, Entraînement Ω, Thérapie, Croissance | αlpha, Social, Groupe (+ Ciné FOL si un tour est terminé) |
+| **Zoé** | 12 : Ωmega, Provision, Entraînement, Groupe, Social, Coaching, Parcours, Trésor, Ciné FOL, Entraînement Ω, Thérapie, Chat | Ωmega, Social, Groupe, Chat (+ Ciné FOL) |
+| **Enfant** | 9 : Début, Soins, Provisions, Parcours, Ciné FOL, Trésors, Entraînement, Oméga, Chat | Début, Chat (+ Ciné FOL) |
+
+Destinations identiques au gestionnaire de clic d'origine :
+`bio`/`dimension` → αlpha · `zoe`/`coeur` → Ωmega · `debut` → espace enfant ·
+`social` → Social · `groupe` → Groupe · `chat` → Messagerie · `cinema` → Ciné FOL.
+Les autres entrées n'avaient **aucune destination** et restent grisées/inertes.
+
+⚠️ Les écrans de sections (Trésor, Coaching, Miroir, Croissance, α-Ω,
+Entraînement) existent toujours dans le code mais ne sont **plus liés au menu** :
+dans l'application d'origine, ces entrées n'avaient aucune destination. À
+réintégrer uniquement si l'emplacement est décidé.
