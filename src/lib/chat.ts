@@ -57,6 +57,13 @@ export interface MessageItem {
 /**
  * Ouvre (ou crée) la conversation avec `otherUid`.
  * `merge: true` : une conversation existante n'est pas écrasée.
+ *
+ * ⚠️ Seul MON compteur de non-lus est remis à zéro (`unread: { [moi]: 0 }`).
+ *    L'écriture initiale remettait AUSSI celui de l'autre participant : à
+ *    chaque ouverture d'une conversation existante, le badge de non-lus de
+ *    l'interlocuteur disparaissait alors qu'il n'avait rien lu. Le `merge`
+ *    étant profond sur les cartes, ne toucher qu'à ma clé laisse l'autre
+ *    intacte.
  */
 export async function openChat(params: {
   myUid: string;
@@ -79,7 +86,7 @@ export async function openChat(params: {
         [params.myUid]: params.myPhoto || null,
         [params.otherUid]: params.otherPhoto || null,
       },
-      unread: { [params.myUid]: 0, [params.otherUid]: 0 },
+      unread: { [params.myUid]: 0 },
       updatedAt: serverTimestamp(),
       createdAt: serverTimestamp(),
     },

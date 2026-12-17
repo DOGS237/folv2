@@ -402,3 +402,26 @@ Les autres entrées n'avaient **aucune destination** et restent grisées/inertes
 Entraînement) existent toujours dans le code mais ne sont **plus liés au menu** :
 dans l'application d'origine, ces entrées n'avaient aucune destination. À
 réintégrer uniquement si l'emplacement est décidé.
+
+### Audit de la messagerie (relecture statique, sans exécution)
+
+Relecture ligne à ligne de `chat.ts`, `familyChat.ts`, `ChatPage`, `FamilyChatPage`
+et des règles Firestore correspondantes.
+
+**Conforme (code ↔ règles) :**
+- conversation : identifiant déterministe (UID triés + `__`), deux participants,
+  lecture et mise à jour réservées aux membres, nombre de participants inchangé ;
+- messages : `senderId == me()`, blocage respecté, compte enfant limité à sa famille ;
+- envoi : message créé, puis aperçu + compteur de non-lus (autorisé, membres inchangés) ;
+- chat familial : salon créé par le propriétaire, membres en `arrayUnion`, adhésion
+  par jeton, messages réservés aux membres ;
+- requêtes `array-contains` compatibles avec les règles (`participants`, `members`).
+
+**Défaut trouvé et corrigé :**
+- `openChat` écrivait `unread: { moi: 0, autre: 0 }` avec `merge` à **chaque**
+  ouverture de conversation — y compris depuis la liste : le badge de non-lus de
+  l'autre disparaissait alors qu'il n'avait rien lu. Désormais seule ma clé est
+  remise à zéro (`unread: { [moi]: 0 }`), le `merge` profond laissant l'autre intacte.
+
+**Toujours non vérifié :** l'exécution réelle (connexion Firebase, écritures,
+temps réel) — l'audit ne remplace pas un test.
