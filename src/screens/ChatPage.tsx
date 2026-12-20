@@ -44,6 +44,19 @@ interface ActiveConversation {
 
 const PENDING_USER_KEY = "folv2_pending_user";
 
+/** « à l'instant / il y a 5 min / il y a 3 h / il y a 2 j / le 12/10/2026 ». */
+function formatLastSeen(value: Date): string {
+  const diff = Date.now() - value.getTime();
+  const minute = 60_000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+  if (diff < minute) return "à l'instant";
+  if (diff < hour) return `il y a ${Math.floor(diff / minute)} min`;
+  if (diff < day) return `il y a ${Math.floor(diff / hour)} h`;
+  if (diff < 30 * day) return `il y a ${Math.floor(diff / day)} j`;
+  return `le ${value.toLocaleDateString("fr-FR")}`;
+}
+
 /** Mémorise l'intention « ouvrir une conversation avec cette personne ». */
 export function rememberPrivateChatTarget(target: {
   uid: string;
@@ -106,6 +119,16 @@ export function ChatPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState<DirectoryUser[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+
+  // Comptes homonymes : on affiche un suffixe d'UID pour les distinguer.
+  const duplicateNames = useMemo(() => {
+    const counts = new Map<string, number>();
+    searchResults.forEach((person) => {
+      const key = person.name.trim().toLowerCase();
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    });
+    return counts;
+  }, [searchResults]);
 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -675,25 +698,60 @@ export function ChatPage() {
 
             {searchResults.length > 0 && (
               <div className="mt-2 divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10">
-                {searchResults.map((person) => (
-                  <button
-                    key={person.uid}
-                    type="button"
-                    onClick={() =>
-                      void openConversation({
-                        uid: person.uid,
-                        name: person.name,
-                        photoUrl: person.photoUrl,
-                      })
-                    }
-                    className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-white/5"
-                  >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold uppercase text-white">
-                      {person.name.trim().charAt(0) || "?"}
-                    </span>
-                    <span className="truncate text-sm text-slate-100">{person.name}</span>
-                  </button>
-                ))}
+                {searchResults.map((person) => {
+                  const duplicate =
+                    (duplicateNames.get(person.name.trim().toLowerCase()) ?? 0) >
+                    1;
+                  // Compte réellement utilisé = dernière activité la plus
+                  // récente. Les homonymes portent en plus un suffixe d'UID.
+                  const subtitle = [
+                    person.mode === "zoe"
+                      ? "Zoé"
+                      : person.mode === "bio"
+                        ? "Bio"
+                        : "",
+                    person.lastSeen
+                      ? `vu ${formatLastSeen(person.lastSeen)}`
+                      : "jamais vu",
+                    duplicate ? `#${person.uid.slice(0, 6)}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <button
+                      key={person.uid}
+                      type="button"
+                      onClick={() =>
+                        void openConversation({
+                          uid: person.uid,
+                          name: person.name,
+                          photoUrl: person.photoUrl,
+                        })
+                      }
+                      className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-white/5"
+                    >
+                      {person.photoUrl ? (
+                        <img
+                          src={person.photoUrl}
+                          alt=""
+                          className="h-8 w-8 shrink-0 rounded-full object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold uppercase text-white">
+                          {person.name.trim().charAt(0) || "?"}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm text-slate-100">
+                          {person.name}
+                        </span>
+                        <span className="block truncate text-[10px] text-slate-400">
+                          {subtitle}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </>

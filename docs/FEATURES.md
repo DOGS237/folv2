@@ -425,3 +425,33 @@ et des règles Firestore correspondantes.
 
 **Toujours non vérifié :** l'exécution réelle (connexion Firebase, écritures,
 temps réel) — l'audit ne remplace pas un test.
+
+### Correctif — recherche de personnes : doublons et messages « vers personne »
+
+Diagnostic sur la base réelle (lecture seule via un compte jetable, supprimé
+ensuite et vérifié supprimé) :
+
+- **45 fiches** dans `directory` ; **5 noms portent plusieurs comptes** :
+  « Patrick Nloutsiri » ×4, « Fountain Of Life » ×4 (dont une fiche enfant
+  héritée de l'ancienne version), « Utilisateur » ×10, « djeya doramain Ngadjeu »
+  ×3, « Doramain Djeya Ngadjeu » ×2 ;
+- aucun uid incohérent : chaque fiche a un uid valide, distinct ;
+- ce sont de **vrais comptes multiples** (inscriptions successives, comptes de test).
+
+**Cause du symptôme** : la recherche n'affichait que le nom. Plusieurs comptes
+homonymes étaient indiscernables ; on en choisissait un au hasard, et le message
+partait vers un compte que personne n'ouvre → « le message va mais vers personne ».
+
+**Correction :**
+- deux requêtes comme dans l'application d'origine : préfixe **et** mot entier
+  (chercher « nloutsiri » retrouve « Patrick Nloutsiri ») ;
+- fusion par UID : un même compte n'apparaît jamais deux fois ;
+- chaque résultat affiche le **parcours** (Bio/Zoé) et la **dernière activité**
+  (« vu il y a 3 h ») ; les résultats sont **triés du plus récent au plus ancien** ;
+- les homonymes portent un **suffixe d'UID** (`#a1b2c3`) ;
+- les fiches « Utilisateur » (comptes sans nom) et les fiches enfant ne sont plus
+  proposées.
+
+**Vérifié sur la base réelle** (requêtes équivalentes) : « patrick » → 5 comptes
+triés, le plus récent en premier ; « nloutsiri » → 4 ; « fountain » → 3 ;
+« djeya » → 6.
