@@ -223,20 +223,21 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && me() in participants()
         && participants().size() == 2
+        // Identifiant déterministe : les deux UID triés, joints par « __ ».
+        // La base ayant été vidée, plus aucune conversation d'ancien format ne
+        // subsiste : on peut exiger le format exact, ce qui interdit deux
+        // conversations parallèles pour la même paire.
+        && participants()[0] < participants()[1]
+        && chatId == participants()[0] + "__" + participants()[1]
         && notBlockedByOther()
         && minorAllowed(otherUid());
 
       // Mise à jour (dernier message, compteur de non-lus, saisie, accusé de
-      // lecture) : réservée aux membres. Le NOMBRE de participants doit rester
-      // identique — on ne peut ni ajouter un tiers ni se retirer.
-      //
-      // ⚠️ On compare au nombre actuel plutôt que d'exiger exactement 2 : une
-      //    ancienne conversation au format différent bloquait sinon l'envoi de
-      //    TOUS ses messages, sans raison visible, alors que l'écriture du
-      //    message lui-même était autorisée.
+      // lecture) : réservée aux membres, et la liste des participants doit
+      // rester STRICTEMENT identique — on ne peut ni ajouter un tiers, ni se
+      // retirer, ni remplacer l'autre participant.
       allow update: if isMember()
-        && me() in request.resource.data.participants
-        && request.resource.data.participants.size() == resource.data.participants.size();
+        && request.resource.data.participants == resource.data.participants;
 
       allow delete: if false;
 
@@ -279,9 +280,13 @@ service cloud.firestore {
         allow read: if isChatMember();
 
         // Chacun n'écrit qu'en son propre nom, s'il n'est pas bloqué et — pour
-        // un compte enfant — uniquement vers sa famille.
+        // un compte enfant — uniquement vers sa famille. Un message doit avoir
+        // un texte non vide et borné (4 000 caractères).
         allow create: if isChatMember()
-          && request.resource.data.senderId == me()
+          && request.resource.data.get('senderId', '') == me()
+          && request.resource.data.get('text', '') is string
+          && request.resource.data.get('text', '').size() > 0
+          && request.resource.data.get('text', '').size() <= 4000
           && notBlocked()
           && minorAllowed();
 
@@ -351,7 +356,11 @@ service cloud.firestore {
         }
 
         allow read: if isMember();
-        allow create: if isMember() && request.resource.data.senderId == me();
+        allow create: if isMember()
+          && request.resource.data.get('senderId', '') == me()
+          && request.resource.data.get('text', '') is string
+          && request.resource.data.get('text', '').size() > 0
+          && request.resource.data.get('text', '').size() <= 4000;
         allow update, delete: if false;
       }
     }

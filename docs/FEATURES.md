@@ -455,3 +455,20 @@ partait vers un compte que personne n'ouvre → « le message va mais vers perso
 **Vérifié sur la base réelle** (requêtes équivalentes) : « patrick » → 5 comptes
 triés, le plus récent en premier ; « nloutsiri » → 4 ; « fountain » → 3 ;
 « djeya » → 6.
+
+### Règles Firestore — durcissement pour la base neuve
+
+La base ayant été vidée le 20/12/2026, plus aucune conversation d'ancien format
+ne subsiste : les règles peuvent exiger le format exact.
+
+- **`chats` création** : l'identifiant de conversation doit être exactement
+  `uidA__uidB` avec `uidA < uidB` → interdit deux conversations parallèles pour
+  la même paire ou un identifiant détourné ;
+- **`chats` mise à jour** : la liste `participants` doit rester **strictement
+  identique** (avant : seul le nombre était comparé, ce qui permettait de
+  remplacer l'autre participant) ;
+- **messages** (privés et salon familial) : texte obligatoirement non vide et
+  borné à 4 000 caractères ; `senderId` lu avec `.get()`.
+
+À publier (console Firebase → Firestore → Règles → coller `firestore.rules`), ou
+`npx firebase-tools deploy --only firestore:rules`.
