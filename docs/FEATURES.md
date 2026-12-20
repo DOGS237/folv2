@@ -528,3 +528,27 @@ connecté : « Pour mon enfant » → formulaire enfant. Le compte de test et se
 documents ont été supprimés à la fin.
 
 Script conservé : `scripts/ui-registration-test.js`.
+
+### Test d'interface du chat — deux navigateurs isoles (14/14)
+
+Test reel dans Chrome sans interface, avec **deux contextes isoles** (sessions
+distinctes), sur le build local :
+
+- A se connecte par l'interface, ouvre Social → Messagerie privée ;
+- la messagerie affiche « Aucune conversation » ;
+- A cherche B : trouvé, avec **« Bio · vu à l'instant »** (parcours + dernière activité) ;
+- A ouvre la conversation et envoie un message : affiché immédiatement ;
+- **B voit le badge de non-lus** sur l'accueil ;
+- B retrouve la conversation dans sa liste, l'ouvre et **lit le message** ;
+- B répond : **A reçoit la réponse en direct** ;
+- A revient à la liste : l'aperçu du dernier message est là.
+
+**Résultat : 14 étapes, 14 réussies, 0 erreur console.**
+
+Nettoyage : les deux comptes et leurs fiches (`users`, `directory`, `presence`)
+ont été supprimés. **Limite connue** : la conversation et ses messages ne sont
+pas supprimables par les règles (suppression interdite par conception) — deux
+documents `chats/…` orphelins subsistent dans la base ; à effacer depuis la
+console Firebase si besoin.
+
+Script conservé : `scripts/ui-chat-test.js`.

@@ -56,3 +56,17 @@ d'inscription → « Pour mon enfant » → connexion → « Pour moi » → for
 adulte → quiz d'orientation → accueil → déconnexion → « Pour mon enfant » →
 connexion → formulaire enfant. Crée un compte de test, puis le supprime
 (documents + compte Auth).
+
+## Tester le chat dans deux navigateurs
+
+```bash
+node scripts/ui-chat-test.js
+```
+
+Cree deux comptes de test (A et B) et ouvre **deux contextes isoles** : A ouvre
+Social → Messagerie privee, cherche B, ouvre la conversation, ecrit ; B recoit
+(badge de non-lus sur l'accueil), lit, repond ; A recoit la reponse en direct.
+Les comptes et leurs fiches sont supprimes a la fin.
+
+Note : la conversation et ses messages ne peuvent pas etre supprimes par les
+regles (suppression interdite) — il reste deux documents `chats/...` orphelins.
