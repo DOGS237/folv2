@@ -100,3 +100,15 @@ souhaitée :
 
 Le web fonctionne sans ces étapes ; le lien d'invitation s'ouvre alors dans le
 navigateur, ce qui suffit à rejoindre la famille (même compte).
+
+## 3 bis. Publier les règles sans CLI
+
+```powershell
+npm install --no-save firebase-admin
+node scripts/rules-deploy.js <chemin-cle-service.json> firestore.rules
+node scripts/rules-inspect.js <chemin-cle-service.json> firestore.rules
+node scripts/rules-e2e.js <chemin-cle-service.json>   # attendre ~50 s après publication
+```
+
+`rules-e2e.js` crée 4 comptes jetables, vérifie 52 comportements (autorisé /
+refusé), puis supprime tout. Voir `scripts/README.md`.

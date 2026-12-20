@@ -472,3 +472,34 @@ ne subsiste : les règles peuvent exiger le format exact.
 
 À publier (console Firebase → Firestore → Règles → coller `firestore.rules`), ou
 `npx firebase-tools deploy --only firestore:rules`.
+
+### Règles Firestore — publication et tests réels (20/12/2026)
+
+- **Règles publiées** via l'API Firebase Rules : ruleset
+  `3014f9c0-18fb-4875-8389-a7cb8a7df8de`, relu et vérifié **identique** au
+  fichier `firestore.rules` (18 359 caractères).
+- **Durcissement** (possible depuis la base neuve) :
+  * `chats` création : identifiant exactement `uidA__uidB` avec `uidA < uidB` ;
+  * `chats` mise à jour : `participants` strictement identiques ;
+  * messages privés et salon : texte non vide, borné à 4 000 caractères ;
+  * `families/{parent}/children/{child}` : un enfant ne peut se rattacher
+    qu'au parent — ou au second parent — inscrit dans son profil
+    (`family_of` / `co_parent_uid`). Avant, il pouvait se rattacher à
+    n'importe quelle famille et écrire à ses membres.
+- **Tests de bout en bout : 52 vérifications, 52 réussies.** 4 comptes jetables
+  (2 adultes, 2 enfants dont un avec second parent), via l'API REST Firebase —
+  ce sont les mêmes règles que celles appliquées à l'application :
+  * profils / annuaire / présence : son propre document autorisé, celui d'autrui refusé ;
+  * conversation privée : création valide autorisée ; identifiant détourné ou participants non triés refusés ;
+    message au nom d'autrui, vide ou > 4 000 caractères refusés ; remplacement
+    de l'autre participant refusé ; lecture, liste et non-lus OK pour les
+    membres, refusés pour un non-membre ;
+  * famille : profil enfant, annuaire enfant refusé, rattachement au parent
+    déclaré, code de rattachement, second parent, salon familial, jeton
+    d'invitation, non-membre refusé ;
+  * blocage : le bloqué ne peut plus écrire, le bloqueur oui ;
+  * signalements : créer oui, lire non (non-admin) ;
+  * annuaire : recherche par préfixe et par mot autorisée.
+- **Nettoyage vérifié** : 0 collection, 0 compte après les tests.
+- Scripts conservés : `scripts/rules-deploy.js`, `scripts/rules-inspect.js`,
+  `scripts/rules-e2e.js` (+ `scripts/README.md`).

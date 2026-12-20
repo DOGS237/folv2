@@ -112,15 +112,17 @@ service cloud.firestore {
     // ses enfants dans la messagerie, et les règles autorisent leur discussion.
     match /families/{parentUid}/children/{childUid} {
       allow read: if isSignedIn() && (me() == parentUid || me() == childUid);
-      // Soit l'enfant se rattache lui-même (création de son compte),
-      // soit un second parent DÉJÀ INSCRIT se rattache un enfant existant,
-      // muni d'un code de rattachement émis par le parent d'origine. Sans ce
-      // code, personne ne peut s'approprier un enfant : c'est ce qui empêche
-      // n'importe quel adulte de se déclarer parent d'un enfant quelconque.
+      // L'enfant se rattache lui-même à la création de son compte — mais
+      // UNIQUEMENT au parent (ou au second parent) inscrit dans SON profil.
+      // Sans cette vérification, un enfant pouvait se rattacher à n'importe
+      // quelle famille et écrire à ses membres.
       allow create: if isSignedIn()
         && request.resource.data.parentUid == parentUid
         && (
-          me() == childUid
+          (me() == childUid
+            && exists(/databases/$(database)/documents/users/$(me()))
+            && (parentUid == get(/databases/$(database)/documents/users/$(me())).data.get('family_of', null)
+                || parentUid == get(/databases/$(database)/documents/users/$(me())).data.get('co_parent_uid', null)))
           ||
           (me() == parentUid
             && request.resource.data.linkToken is string
