@@ -39,10 +39,15 @@ import { MinorActivitiesPage } from "./screens/MinorActivitiesPage";
 import { startPresence } from "./lib/presence";
 import { publishMyDirectoryProfile } from "./lib/directory";
 
-/** Écrans qui exigent une session. */
+/**
+ * Écrans qui exigent une session.
+ *
+ * ⚠️ `adultRegister` et `bioZoeSelect` n'y figurent PAS : ce sont des écrans
+ *    d'inscription, ouverts AVANT toute session. Les y mettre faisait renvoyer
+ *    immédiatement à l'accueil dès qu'on cliquait sur « Pour moi » — le
+ *    parcours d'inscription était donc impossible.
+ */
 const PROTECTED: Screen[] = [
-  "bioZoeSelect",
-  "adultRegister",
   "home",
   "minorMenu",
   "alphaMenu",

@@ -503,3 +503,28 @@ ne subsiste : les règles peuvent exiger le format exact.
 - **Nettoyage vérifié** : 0 collection, 0 compte après les tests.
 - Scripts conservés : `scripts/rules-deploy.js`, `scripts/rules-inspect.js`,
   `scripts/rules-e2e.js` (+ `scripts/README.md`).
+
+### Correctif majeur — le parcours d'inscription bloquait
+
+Trois défauts, corrigés et **testés dans un vrai Chrome** :
+
+1. **`adultRegister` et `bioZoeSelect` étaient dans la liste des écrans protégés**
+   (`PROTECTED` dans `App.tsx`). Le garde de session renvoyait donc
+   immédiatement à l'accueil dès qu'on cliquait sur « Pour moi » : l'inscription
+   adulte était **impossible**. Ces deux écrans font partie de l'inscription,
+   avant toute session : ils sont retirés de la liste.
+2. **« Pour mon enfant » (déjà connecté)** renvoyait à l'accueil
+   (`replace("home")`, un reste « phase 3 ») au lieu du formulaire enfant.
+   Corrigé : ouvre directement « Inscrire un enfant ».
+3. **Retour après connexion** : l'intention « créer un compte pour mon enfant »
+   était consommée mais ignorée ; on atterrissait sur l'accueil. Corrigé :
+   après connexion, l'intention ouvre le formulaire enfant.
+
+**Test d'interface (Chrome sans interface, build local) : 13 étapes, 13 réussies,
+0 erreur console** — bienvenue → choix → « Pour mon enfant » → connexion →
+« Pour moi » → formulaire adulte → quiz d'orientation → accueil → déconnexion →
+« Pour mon enfant » → connexion → formulaire « Inscrire un enfant » → déjà
+connecté : « Pour mon enfant » → formulaire enfant. Le compte de test et ses
+documents ont été supprimés à la fin.
+
+Script conservé : `scripts/ui-registration-test.js`.

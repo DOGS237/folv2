@@ -43,3 +43,16 @@ doit être autorisé **et** refusé, puis supprime tout.
 
 ⚠️ La propagation d'un nouveau ruleset prend quelques dizaines de secondes :
 attendre ~50 s après `rules-deploy.js` avant de lancer le test.
+
+## Test d'interface — parcours d'inscription
+
+```bash
+npm install --no-save puppeteer-core
+node scripts/ui-registration-test.js          # FOL_URL, CHROME_PATH, FOL_SHOTS en variables d'env
+```
+
+Pilote un vrai Chrome (sans interface) sur le build local : bienvenue → choix
+d'inscription → « Pour mon enfant » → connexion → « Pour moi » → formulaire
+adulte → quiz d'orientation → accueil → déconnexion → « Pour mon enfant » →
+connexion → formulaire enfant. Crée un compte de test, puis le supprime
+(documents + compte Auth).

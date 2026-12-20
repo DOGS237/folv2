@@ -18,10 +18,14 @@ export function RegisterSelect() {
 
   const handleAdult = () => navigate("adultRegister");
 
+  /**
+   * « Pour mon enfant » : un compte enfant ne se crée que par un parent
+   * connecté. Déjà connecté → directement le formulaire enfant ; sinon on
+   * retient l'intention et on passe par la connexion.
+   */
   const handleChild = () => {
     if (status === "signedIn") {
-      // Formulaire enfant : phase 3. En attendant, on revient à l'accueil.
-      replace("home");
+      navigate("familyRegister");
       return;
     }
     rememberChildRegistrationIntent();

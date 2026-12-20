@@ -38,14 +38,13 @@ export function Login() {
   const [showDomainModal, setShowDomainModal] = useState(false);
 
   const goAfterLogin = async () => {
-    // Intention « créer un compte pour mon enfant » : le formulaire enfant
-    // arrive à la phase 3 ; l'intention est consommée pour ne pas la laisser
-    // traîner dans la session.
-    consumeChildRegistrationIntent();
+    // Intention « créer un compte pour mon enfant » : on ouvre directement le
+    // formulaire enfant après la connexion (et on consomme l'intention).
+    const wantsChildRegistration = consumeChildRegistrationIntent();
 
     // L'accueil choisit ses entrées selon le parcours du profil (y compris
     // pour un compte enfant). Aucun état n'est recopié en stockage local.
-    replace("home");
+    replace(wantsChildRegistration ? "familyRegister" : "home");
   };
 
   const handleEmailSignIn = async (event: React.FormEvent) => {
