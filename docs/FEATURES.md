@@ -552,3 +552,28 @@ documents `chats/…` orphelins subsistent dans la base ; à effacer depuis la
 console Firebase si besoin.
 
 Script conservé : `scripts/ui-chat-test.js`.
+
+### Correctif — « compte fantôme » après un vidage de la base
+
+**Cause** : un navigateur resté ouvert garde un jeton Firebase valide jusqu'à
+~1 h après la suppression du compte. L'application disait encore « connecté »
+alors que `users/{uid}` n'existait plus : la session restait dans l'application
+comme une coquille vide, et `startPresence` réécrivait `presence/{uid}`.
+
+**Correction (client)** :
+- dans `Shell` : si `status === "signedIn"` **et** que le profil est chargé
+  (`profileReady`) **mais absent** (`profile === null`) → `signOut()`
+  automatique ; l'application revient à l'écran de bienvenue ;
+- la présence n'est annoncée que si le profil existe (`hasProfile`).
+
+**Correction (règles)** :
+- `presence/{uid}` : écriture exige `exists(users/{uid})` ;
+- `directory/{uid}` : création/mise à jour exige `exists(users/{uid})`.
+  Un jeton orphelin ne peut plus réécrire de trace.
+
+**Test réel (Chrome sans interface, 7 étapes / 7)** : un utilisateur se
+connecte ; on supprime son profil Firestore **et** son compte Auth pendant que
+la page reste ouverte ; l'application ferme la session d'elle-même, aucune
+présence n'est réécrite, et un compte normal se connecte toujours.
+Script : `scripts/ghost-audit.js` pour lister/supprimer les documents
+orphelins côté admin.

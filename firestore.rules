@@ -91,6 +91,9 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create, update: if isSignedIn()
         && me() == userId
+        // Le profil doit exister : un jeton encore valide d'un compte supprimé
+        // ne doit pas republier de fiche fantôme dans l'annuaire.
+        && exists(/databases/$(database)/documents/users/$(userId))
         // `.get()` : un document sans champ `isMinor` (écrit par une version
         // antérieure) ne doit pas provoquer d'erreur d'évaluation.
         && request.resource.data.get('isMinor', false) != true;
@@ -104,7 +107,11 @@ service cloud.firestore {
     // dans l'annuaire). Ne contient que « en ligne » + date de dernière vue.
     match /presence/{userId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && me() == userId;
+      // Le profil doit exister : un jeton encore valide d'un compte supprimé
+      // (base vidée, compte effacé) ne doit pas réécrire de trace.
+      allow write: if isSignedIn()
+        && me() == userId
+        && exists(/databases/$(database)/documents/users/$(userId));
     }
 
     // ── Lien familial ───────────────────────────────────────────────────────

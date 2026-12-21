@@ -174,7 +174,7 @@ function PhasePlaceholder({ label, phase }: { label: string; phase: string }) {
 
 function Shell() {
   const { screen, params, navigate } = useRouter();
-  const { status, uid, profile } = useSession();
+  const { status, uid, profile, profileReady, signOut } = useSession();
   const { replace } = useRouter();
   const [joinNotice, setJoinNotice] = useState<{ ownerName: string } | null>(
     null,
@@ -187,11 +187,24 @@ function Shell() {
     }
   }, [status, screen, replace]);
 
-  // Présence : annoncée tant que la session est ouverte.
+  // « Compte fantôme » : la base a pu être vidée (ou le compte supprimé) alors
+  // qu'un navigateur restait ouvert avec un jeton encore valide. Firebase Auth
+  // dit alors encore « connecté » (le jeton vit jusqu'à ~1 h) mais le document
+  // `users/{uid}` n'existe plus. On ferme la session au lieu de laisser une
+  // coquille vide dans l'application.
   useEffect(() => {
-    if (status !== "signedIn" || !uid) return;
+    if (status === "signedIn" && profileReady && !profile) {
+      void signOut();
+    }
+  }, [status, profileReady, profile, signOut]);
+
+  // Présence : annoncée tant que la session est ouverte ET que le profil existe
+  // (un compte supprimé ne doit pas réécrire de trace dans `presence`).
+  const hasProfile = profileReady && !!profile;
+  useEffect(() => {
+    if (status !== "signedIn" || !uid || !hasProfile) return;
     return startPresence(uid);
-  }, [status, uid]);
+  }, [status, uid, hasProfile]);
 
   // Publication de la fiche publique (annuaire) : c'est elle qui rend la
   // personne trouvable et qui fournit son nom aux listes de membres. Un compte

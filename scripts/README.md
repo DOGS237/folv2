@@ -70,3 +70,15 @@ Les comptes et leurs fiches sont supprimes a la fin.
 
 Note : la conversation et ses messages ne peuvent pas etre supprimes par les
 regles (suppression interdite) — il reste deux documents `chats/...` orphelins.
+
+## Auditer les « comptes fantômes »
+
+```bash
+node scripts/ghost-audit.js <cle-service.json>            # rapport
+node scripts/ghost-audit.js <cle-service.json> --delete   # supprime les orphelins
+```
+
+Un fantôme = un document `users/`, `directory/` ou `presence/` dont l'UID
+n'existe plus dans Firebase Authentication (cas d'une base vidée pendant qu'un
+navigateur restait ouvert avec un jeton encore valide). Le script liste aussi
+l'inverse : un compte Auth sans profil.
