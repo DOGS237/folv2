@@ -12,7 +12,7 @@ const CHROME = process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Ap
 const SHOTS = process.env.FOL_SHOTS || "C:\\Users\\UsEr\\Documents\\Harness\\FOLV2-ui-shots";
 const config = JSON.parse(
   fs.readFileSync(
-    path.join(__dirname, "..", "Gombo", "Apps", "FOLV2", "firebase-applet-config.json"),
+    path.join(__dirname, "..", "firebase-applet-config.json"),
     "utf8",
   ),
 );

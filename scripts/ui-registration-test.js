@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Test d'interface : parcours d'inscription complet dans un vrai Chrome.
  * Cible : le build local (http://127.0.0.1:4173).
  */
@@ -23,7 +23,7 @@ let failures = 0;
 const step = (name, ok, extra = "") => {
   if (!ok) failures += 1;
   results.push({ name, ok: !!ok, extra });
-  console.log(`  ${ok ? "OK   " : "ECHEC"}  ${name}${extra ? " â€” " + extra : ""}`);
+  console.log(`  ${ok ? "OK   " : "ECHEC"}  ${name}${extra ? " — " + extra : ""}`);
 };
 
 (async () => {
@@ -79,7 +79,7 @@ const step = (name, ok, extra = "") => {
       element.click();
       return true;
     }, needle);
-    if (!ok) throw new Error(`clickText: introuvable Â« ${needle} Â»`);
+    if (!ok) throw new Error(`clickText: introuvable « ${needle} »`);
     await sleep(600);
   };
 
@@ -102,40 +102,40 @@ const step = (name, ok, extra = "") => {
       placeholder,
       value,
     );
-    if (!ok) throw new Error(`typeInto: champ Â« ${placeholder} Â» introuvable`);
+    if (!ok) throw new Error(`typeInto: champ « ${placeholder} » introuvable`);
   };
 
   try {
     await page.goto(URL, { waitUntil: "domcontentloaded" });
-    step("Ã‰cran de bienvenue affichÃ©", await waitText("CrÃ©er un compte"));
+    step("Écran de bienvenue affiché", await waitText("Créer un compte"));
     await shot("01-bienvenue");
 
-    await clickText("CrÃ©er un compte");
-    step("Ã‰cran de choix d'inscription", await waitText("Choisissez pour qui"));
+    await clickText("Créer un compte");
+    step("Écran de choix d'inscription", await waitText("Choisissez pour qui"));
     await shot("02-choix-inscription");
 
     await clickText("Pour mon enfant");
     const loginForChild = await waitInput("Adresse e-mail");
     const stillChoice = (await bodyText()).includes("Choisissez pour qui");
     step(
-      "Â« Pour mon enfant Â» (non connectÃ©) â†’ Ã©cran de connexion",
+      "« Pour mon enfant » (non connecté) → écran de connexion",
       loginForChild && !stillChoice,
     );
     await shot("03-connexion-intention-enfant");
 
-    // Retour depuis la connexion â†’ Ã©cran de bienvenue â†’ choix â†’ Â« Pour moi Â»
+    // Retour depuis la connexion → écran de bienvenue → choix → « Pour moi »
     await page.evaluate(() => {
       const button = document.querySelector('button[aria-label="Retour"]');
       if (button) button.click();
     });
     await sleep(700);
-    step("Retour depuis la connexion â†’ Ã©cran de bienvenue", await waitText("Bienvenue", 6000));
-    await clickText("CrÃ©er un compte");
+    step("Retour depuis la connexion → écran de bienvenue", await waitText("Bienvenue", 6000));
+    await clickText("Créer un compte");
     await waitText("Choisissez pour qui", 6000);
     await clickText("Pour moi");
-    step("Â« Pour moi Â» â†’ formulaire adulte", await waitInput("PrÃ©nom"));
+    step("« Pour moi » → formulaire adulte", await waitInput("Prénom"));
 
-    await typeInto("PrÃ©nom", firstName);
+    await typeInto("Prénom", firstName);
     await typeInto("Nom", lastName);
     await typeInto("Adresse e-mail", email);
     await typeInto("Mot de passe", password);
@@ -148,12 +148,12 @@ const step = (name, ok, extra = "") => {
 
     const beforeSubmit = await bodyText();
     if (beforeSubmit.includes("J'accepte les")) {
-      // dÃ©jÃ  cochÃ© si le site coche par dÃ©faut
+      // déjà coché si le site coche par défaut
     }
-    await clickText("CrÃ©er le compte");
+    await clickText("Créer le compte");
 
     const quiz = await waitText("Commencer le quiz", 30000);
-    step("Compte crÃ©Ã© â†’ Ã©cran de choix du parcours", quiz, quiz ? "" : (await bodyText()).slice(0, 160).replace(/\n/g, " | "));
+    step("Compte créé → écran de choix du parcours", quiz, quiz ? "" : (await bodyText()).slice(0, 160).replace(/\n/g, " | "));
     await shot("05-choix-parcours");
 
     if (quiz) {
@@ -174,13 +174,13 @@ const step = (name, ok, extra = "") => {
         option.click();
         return label;
       });
-      step("Question 1 rÃ©pondue", !!choiceText, choiceText ? choiceText.split("\n")[0].slice(0, 30) : "");
+      step("Question 1 répondue", !!choiceText, choiceText ? choiceText.split("\n")[0].slice(0, 30) : "");
       await sleep(700);
       await clickText("Oui");
       await sleep(700);
       await clickText("Suivant");
       const resultShown = await waitText("Entrer dans le jeu", 10000);
-      step("RÃ©sultat du parcours affichÃ©", resultShown);
+      step("Résultat du parcours affiché", resultShown);
       await shot("06-resultat-parcours");
       await clickText("Entrer dans le jeu");
     }
@@ -188,11 +188,11 @@ const step = (name, ok, extra = "") => {
     await sleep(800);
     const onHome = await page.evaluate(
       () =>
-        !!document.querySelector('button[aria-label="DÃ©connexion"]') ||
+        !!document.querySelector('button[aria-label="Déconnexion"]') ||
         (document.body.innerText || "").includes("Tableau de bord"),
     );
     step(
-      "Accueil atteint aprÃ¨s le parcours",
+      "Accueil atteint après le parcours",
       onHome,
       onHome ? "" : (await bodyText()).slice(0, 140).replace(/\n/g, " | "),
     );
@@ -200,32 +200,32 @@ const step = (name, ok, extra = "") => {
 
     if (onHome) {
       await page.evaluate(() => {
-        const button = document.querySelector('button[aria-label="DÃ©connexion"]');
+        const button = document.querySelector('button[aria-label="Déconnexion"]');
         if (button) button.click();
       });
-      step("DÃ©connexion â†’ Ã©cran de bienvenue", await waitText("Bienvenue", 15000));
+      step("Déconnexion → écran de bienvenue", await waitText("Bienvenue", 15000));
     }
 
-    // Parcours enfant avec intention : inscription â†’ connexion â†’ formulaire enfant
-    await clickText("CrÃ©er un compte");
+    // Parcours enfant avec intention : inscription → connexion → formulaire enfant
+    await clickText("Créer un compte");
     await waitText("Choisissez pour qui");
     await clickText("Pour mon enfant");
     const loginShown = await waitInput("Adresse e-mail");
-    step("Â« Pour mon enfant Â» â†’ connexion", loginShown);
+    step("« Pour mon enfant » → connexion", loginShown);
     if (loginShown) {
       await typeInto("Adresse e-mail", email);
       await typeInto("Mot de passe", password);
       await clickText("Se connecter");
       const familyForm = await waitText("Nouveau compte enfant", 25000);
       step(
-        "AprÃ¨s connexion â†’ formulaire Â« Inscrire un enfant Â»",
+        "Après connexion → formulaire « Inscrire un enfant »",
         familyForm,
         familyForm ? "" : (await bodyText()).slice(0, 160).replace(/\n/g, " | "),
       );
       await shot("08-formulaire-enfant");
 
       if (familyForm) {
-        // DÃ©jÃ  connectÃ© : retour au choix puis Â« Pour mon enfant Â» â†’ mÃªme formulaire
+        // Déjà connecté : retour au choix puis « Pour mon enfant » → même formulaire
         await page.evaluate(() => {
           const button = document.querySelector('button[aria-label="Retour"]');
           if (button) button.click();
@@ -234,7 +234,7 @@ const step = (name, ok, extra = "") => {
         if (await waitText("Choisissez pour qui", 5000)) {
           await clickText("Pour mon enfant");
           const backToFamily = await waitText("Nouveau compte enfant", 8000);
-          step("DÃ©jÃ  connectÃ© : Â« Pour mon enfant Â» â†’ formulaire enfant", backToFamily);
+          step("Déjà connecté : « Pour mon enfant » → formulaire enfant", backToFamily);
         }
       }
     }
@@ -248,7 +248,7 @@ const step = (name, ok, extra = "") => {
   try {
     const config = JSON.parse(
       fs.readFileSync(
-        path.join(__dirname, "..", "Gombo", "Apps", "FOLV2", "firebase-applet-config.json"),
+        path.join(__dirname, "..", "firebase-applet-config.json"),
         "utf8",
       ),
     );

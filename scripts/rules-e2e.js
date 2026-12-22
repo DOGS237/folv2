@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Test de bout en bout des regles Firestore, avec de vrais comptes jetables.
  *
  * Cree 2 adultes (A, B) et 1 enfant (C, rattache a A), exerce les flux reels
@@ -26,7 +26,7 @@ initializeApp({ credential: cert(serviceAccount), projectId: project });
 const adminDb = getFirestore();
 const adminAuth = getAuth();
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ valeurs de champs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ─────────────────────────── valeurs de champs ─────────────────────────── */
 const s = (v) => ({ stringValue: v });
 const b = (v) => ({ booleanValue: v });
 const i = (v) => ({ integerValue: String(v) });
@@ -35,7 +35,7 @@ const arr = (values) => ({ arrayValue: { values } });
 const map = (fields) => ({ mapValue: { fields } });
 const nul = () => ({ nullValue: null });
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ appels REST â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ─────────────────────────── appels REST ───────────────────────────────── */
 const headers = (token, json = true) => ({
   Authorization: `Bearer ${token}`,
   Accept: "application/json",
@@ -98,7 +98,7 @@ const runQuery = async (structuredQuery, token, parentPath) => {
   return { status: response.status, body: await safeJson(response) };
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ tests â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ─────────────────────────── tests ─────────────────────────────────────── */
 const results = [];
 let failures = 0;
 
@@ -131,7 +131,7 @@ async function main() {
     created.users.push(A.uid, B.uid, C.uid, D.uid);
     console.log(`Comptes crees : A=${A.uid} | B=${B.uid} | C=${C.uid} | D=${D.uid}\n`);
 
-    /* â”€â”€ 1. Profils, annuaire, presence â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ── 1. Profils, annuaire, presence ──────────────────────────────────── */
     console.log("== Profils / annuaire / presence ==");
     record(
       "A ecrit SON profil users/{A}",
@@ -231,7 +231,7 @@ async function main() {
       (await getDoc(`users/${A.uid}`, B.token)).status,
     );
 
-    /* â”€â”€ 2. Conversation privee A <-> B â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ── 2. Conversation privee A <-> B ──────────────────────────────────── */
     console.log("\n== Conversation privee ==");
     const [low, high] = [A.uid, B.uid].sort();
     const chatId = `${low}__${high}`;
@@ -412,7 +412,7 @@ async function main() {
       ).status,
     );
 
-    /* â”€â”€ 3. Famille : enfant, lien, salon, invitation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ── 3. Famille : enfant, lien, salon, invitation ────────────────────── */
     console.log("\n== Famille / enfant ==");
     record(
       "C (enfant) ecrit SON profil avec role child + family_of",
@@ -688,7 +688,7 @@ async function main() {
       ).status,
     );
 
-    /* â”€â”€ 4. Blocage, signalements, annuaire â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ── 4. Blocage, signalements, annuaire ──────────────────────────────── */
     console.log("\n== Blocage / signalements / annuaire ==");
     record(
       "A bloque B",
@@ -764,7 +764,7 @@ async function main() {
     );
 
     record(
-      "B cherche Â« test alpha Â» dans l'annuaire",
+      "B cherche « test alpha » dans l'annuaire",
       "allow",
       (
         await runQuery(
@@ -819,7 +819,7 @@ async function main() {
       ).status,
     );
   } finally {
-    /* â”€â”€ 5. Nettoyage â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ── 5. Nettoyage ─────────────────────────────────────────────────────── */
     console.log("\n== Nettoyage ==");
     try {
       for (const chatId of created.chats) {

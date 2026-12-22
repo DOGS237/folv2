@@ -1,0 +1,6 @@
+{
+  "name": "folv2-scripts",
+  "private": true,
+  "type": "commonjs",
+  "description": "Scripts d'administration (CommonJS) — hors bundle de l'application."
+}
