@@ -8,9 +8,11 @@ import { useRouter } from "../lib/router";
 import { useSession } from "../lib/session";
 import {
   authErrorKey,
+  ensureUserProfile,
   sendPasswordReset,
   signInWithEmail,
 } from "../lib/auth";
+import { auth } from "../lib/firebase";
 import { signInWithGoogleUniversal, describeGoogleAuthError } from "../lib/googleAuth";
 import { FirebaseDomainErrorModal } from "../components/FirebaseDomainErrorModal";
 import {
@@ -55,6 +57,9 @@ export function Login() {
     setSuccess(null);
     try {
       await signInWithEmail(email, password);
+      // Un compte sans fiche (ancien compte Google, base partiellement vidée)
+      // obtient sa fiche ici, sinon la session serait fermée comme « fantôme ».
+      if (auth.currentUser) await ensureUserProfile(auth.currentUser);
       await goAfterLogin();
     } catch (signInError) {
       setError(t(authErrorKey(signInError)));
@@ -69,7 +74,8 @@ export function Login() {
     setError(null);
     setSuccess(null);
     try {
-      await signInWithGoogleUniversal();
+      const credential = await signInWithGoogleUniversal();
+      await ensureUserProfile(credential.user);
       await goAfterLogin();
     } catch (googleError) {
       const described = describeGoogleAuthError(googleError, t);

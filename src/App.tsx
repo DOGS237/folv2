@@ -63,6 +63,19 @@ const PROTECTED: Screen[] = [
   "adminReports",
 ];
 
+/**
+ * Écrans du parcours d'inscription : la fiche `users/{uid}` peut y être en
+ * cours d'écriture (inscription e-mail) ou pas encore créée (Google). Le
+ * contrôle « compte fantôme » ne doit pas fermer la session pendant ce temps.
+ */
+const SIGNUP_SCREENS: Screen[] = [
+  "registerSelect",
+  "adultRegister",
+  "bioZoeSelect",
+  "familyRegister",
+  "familyLink",
+];
+
 /** Phases restantes : l'écran annonce ce qui arrive.
  *  Tous les écrans prévus sont désormais construits ; cette table ne sert plus
  *  qu'aux écrans de contenu à venir (phases suivantes). */
@@ -192,11 +205,21 @@ function Shell() {
   // dit alors encore « connecté » (le jeton vit jusqu'à ~1 h) mais le document
   // `users/{uid}` n'existe plus. On ferme la session au lieu de laisser une
   // coquille vide dans l'application.
+  //
+  // ⚠️ Pendant l'inscription, la fiche `users/{uid}` est en cours d'écriture :
+  //    l'abonnement temps réel peut d'abord annoncer « document absent ».
+  //    Sans cette exemption, la session du nouvel inscrit était fermée avant
+  //    même la fin du questionnaire — et « Entrer dans le jeu » ne réagissait
+  //    plus (bouton bloqué, pas de menu principal). On lui laisse aussi un
+  //    court délai pour que la fiche créée arrive.
   useEffect(() => {
-    if (status === "signedIn" && profileReady && !profile) {
+    if (status !== "signedIn" || !profileReady || profile) return;
+    if (SIGNUP_SCREENS.includes(screen)) return;
+    const timer = window.setTimeout(() => {
       void signOut();
-    }
-  }, [status, profileReady, profile, signOut]);
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [status, profileReady, profile, signOut, screen]);
 
   // Présence : annoncée tant que la session est ouverte ET que le profil existe
   // (un compte supprimé ne doit pas réécrire de trace dans `presence`).

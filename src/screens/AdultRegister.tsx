@@ -5,7 +5,7 @@ import { ArrowLeft, Loader2, Lock, Mail, Phone, User } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { useRouter } from "../lib/router";
-import { authErrorKey, signUpAdult } from "../lib/auth";
+import { authErrorKey, ensureUserProfile, signUpAdult } from "../lib/auth";
 import { signInWithGoogleUniversal, describeGoogleAuthError } from "../lib/googleAuth";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -84,7 +84,11 @@ export function AdultRegister() {
     setIsLoading(true);
     setError(null);
     try {
-      await signInWithGoogleUniversal();
+      const credential = await signInWithGoogleUniversal();
+      // Un compte Google tout neuf n'a pas encore de fiche `users/{uid}` :
+      // on la crée avant d'ouvrir le parcours, sinon la session est considérée
+      // comme « fantôme » et fermée aussitôt.
+      await ensureUserProfile(credential.user);
       replace("bioZoeSelect");
     } catch (googleError) {
       setError(describeGoogleAuthError(googleError, t).message);

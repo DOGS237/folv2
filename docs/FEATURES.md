@@ -577,3 +577,39 @@ la page reste ouverte ; l'application ferme la session d'elle-même, aucune
 présence n'est réécrite, et un compte normal se connecte toujours.
 Script : `scripts/ghost-audit.js` pour lister/supprimer les documents
 orphelins côté admin.
+
+### Correctif — inscription / bouton « Entrer dans le jeu » bloqué
+
+**Symptôme** : des personnes ne parvenaient pas à s'inscrire ; après le
+questionnaire, le bouton « Entrer dans le jeu » ne réagissait plus et l'accueil
+(menu principal) n'était jamais atteint.
+
+**Cause** : le contrôle « compte fantôme » ajouté au correctif précédent fermait
+la session dès que `users/{uid}` était absent. Or :
+- un compte créé par **Google** n'avait jamais de fiche `users/{uid}` : la session
+  était fermée juste après l'inscription ; dans le questionnaire, `uid` étant
+  nul, `finish()` sortait sans rien faire (bouton muet) ;
+- à l'inscription par e-mail, l'abonnement temps réel pouvait annoncer « fiche
+  absente » avant que l'écriture de la fiche soit terminée (course) ;
+- un compte existant sans fiche (ancien compte Google) était déconnecté à la
+  connexion.
+
+**Correction** :
+- `auth.ts` : nouvelle fonction `ensureUserProfile(user)` — crée la fiche
+  `users/{uid}` manquante à partir du compte Firebase (nom, e-mail) ;
+- `AdultRegister.tsx` et `Login.tsx` : appelée après une inscription/connexion
+  Google (et après connexion e-mail) avant d'ouvrir l'application ;
+- `App.tsx` : le contrôle « compte fantôme » est suspendu sur les écrans
+  d'inscription et attend 2,5 s avant de fermer la session (le temps que la
+  fiche créée arrive) ;
+- `BioZoeSelect.tsx` : si la session a expiré, un message clair s'affiche au lieu
+  d'un bouton muet.
+
+**Vérifications (Chrome réel, 3 scénarios)** :
+- compte sans fiche → connexion e-mail : accueil atteint et stable (avant :
+  accueil affiché puis session fermée) ;
+- inscription e-mail complète : quiz → « Entrer dans le jeu » → accueil stable ;
+- fiche supprimée pendant la session ouverte : la session se ferme toujours
+  (comportement « compte fantôme » conservé).
+
+Script conservé : `hostinger_work/fol_scenarios.js`.

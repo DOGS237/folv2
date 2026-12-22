@@ -69,7 +69,18 @@ export function BioZoeSelect() {
   };
 
   const finish = async () => {
-    if (!uid || isSaving) return;
+    if (isSaving) return;
+    if (!uid) {
+      // Session fermée entre-temps (réseau, compte supprimé…) : sans ce
+      // message, le bouton semblait simplement « bloqué ».
+      setError(
+        t(
+          "bioZoe.sessionExpired",
+          "Votre session a expiré. Reconnectez-vous puis réessayez : votre parcours sera enregistré à la connexion.",
+        ),
+      );
+      return;
+    }
     setIsSaving(true);
     setError(null);
     try {

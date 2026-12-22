@@ -12,6 +12,7 @@ import {
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   updateProfile,
+  type User,
 } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "./firebase";
@@ -47,6 +48,41 @@ export function authErrorKey(error: unknown): string {
 export async function loadProfile(uid: string): Promise<UserProfile | null> {
   const snapshot = await getDoc(doc(db, "users", uid));
   return snapshot.exists() ? (snapshot.data() as UserProfile) : null;
+}
+
+/**
+ * Garantit qu'un compte connecté possède sa fiche `users/{uid}`.
+ *
+ * Les comptes créés via Google (et d'anciens comptes) n'ont pas de fiche : sans
+ * elle, l'application les prend pour des « comptes fantômes » et ferme la
+ * session au lieu de les laisser entrer. On la crée ici à partir des
+ * informations du compte Firebase. Renvoie `true` si la fiche a été créée.
+ */
+export async function ensureUserProfile(user: User): Promise<boolean> {
+  const reference = doc(db, "users", user.uid);
+  const snapshot = await getDoc(reference);
+  if (snapshot.exists()) return false;
+
+  const fullName = (user.displayName || "").trim();
+  const parts = fullName.split(/\s+/).filter(Boolean);
+  const firstName = parts.shift() ?? "";
+  const lastName = parts.join(" ");
+
+  await setDoc(
+    reference,
+    {
+      first_name: firstName,
+      last_name: lastName,
+      user_name: fullName || user.email || "",
+      email: user.email || "",
+      user_phone: null,
+      isMinor: false,
+      created_at: new Date().toISOString(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  );
+  return true;
 }
 
 export async function signInWithEmail(
