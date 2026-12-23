@@ -613,3 +613,17 @@ la session dès que `users/{uid}` était absent. Or :
   (comportement « compte fantôme » conservé).
 
 Script conservé : `hostinger_work/fol_scenarios.js`.
+
+### Réapplication du correctif d'inscription (23/12)
+
+Un `git reset --hard 40d1e4d` (00:56) avait retiré de la branche le correctif
+`bc2b74d` ; le site avait été remis sur le build `CFWCP83v`, où le garde
+« compte fantôme » fermait la session pendant l'inscription → bouton
+« Entrer dans le jeu » muet. Correctif réappliqué (cherry-pick → `7334b92`) et
+scripts réappliqués (`e4a4e93`).
+
+- Redéploiement Hostinger le 23/12 à 00:59 : sauvegarde
+  `~/backups/univers-note5-20261223-0059.tar.gz`, extraction, script
+  `assets/index-DL3nnqHQ.js` (hash identique local/serveur).
+- Test du parcours d'inscription **contre le site en ligne** : 13/13, 0 erreur
+  console (incluant « Entrer dans le jeu » → accueil).
