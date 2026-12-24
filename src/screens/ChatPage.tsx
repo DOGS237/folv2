@@ -676,13 +676,22 @@ export function ChatPage() {
       {/* Recherche : réservée aux adultes (un enfant discute via sa famille). */}
       <div className="px-3 pt-3">
         {minor ? (
-          <p className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200">
-            <ShieldAlert size={14} className="mt-0.5 shrink-0" />
-            {t(
-              "chat.minorNotice",
-              "Pour ta sécurité, tu peux discuter uniquement avec ta famille — depuis le chat familial.",
-            )}
-          </p>
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5">
+            <p className="flex items-start gap-2 text-[11px] leading-relaxed text-emerald-200">
+              <ShieldAlert size={14} className="mt-0.5 shrink-0" />
+              {t(
+                "chat.minorNotice",
+                "Pour ta sécurité, tu peux discuter avec les membres de ta famille (le groupe familial) — et leur écrire en privé depuis le chat familial.",
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("familyChat")}
+              className="mt-2 w-full rounded-lg bg-emerald-500 py-2 text-xs font-bold text-white hover:bg-emerald-400"
+            >
+              {t("chat.openFamilyChat", "Ouvrir le chat familial")}
+            </button>
+          </div>
         ) : (
           <>
             <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3">

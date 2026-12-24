@@ -82,3 +82,17 @@ Un fantôme = un document `users/`, `directory/` ou `presence/` dont l'UID
 n'existe plus dans Firebase Authentication (cas d'une base vidée pendant qu'un
 navigateur restait ouvert avec un jeton encore valide). Le script liste aussi
 l'inverse : un compte Auth sans profil.
+
+## Tester le parcours d'un compte enfant
+
+```bash
+node scripts/ui-child-test.js     # enfant : chat familial + message privé
+node scripts/age-test.js          # tranches d'âge 12 ans minimum
+```
+
+`ui-child-test.js` crée un parent et un enfant (12-14 ans) avec leur salon
+familial, connecte l'enfant : sa messagerie propose « Ouvrir le chat familial »,
+il écrit dans le groupe, puis ouvre une conversation privée avec le parent
+depuis la liste des membres.
+`age-test.js` ouvre « Inscrire un enfant » et vérifie que seules les tranches
+12-14 ans et 15-17 ans sont proposées.

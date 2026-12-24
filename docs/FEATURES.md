@@ -627,3 +627,23 @@ scripts réappliqués (`e4a4e93`).
   `assets/index-DL3nnqHQ.js` (hash identique local/serveur).
 - Test du parcours d'inscription **contre le site en ligne** : 13/13, 0 erreur
   console (incluant « Entrer dans le jeu » → accueil).
+
+### Enfants : discuter avec tout le groupe, et âge minimum 12 ans
+
+- **Messagerie enfant** : la bannière de la messagerie expliquait d'aller « dans
+  le chat familial » sans aucun bouton pour y aller. Ajout du bouton
+  **« Ouvrir le chat familial »** (elle mène au salon du groupe, où chaque
+  membre est touchable pour un message privé).
+- **Salon familial prêt dès l'inscription** : `ensureFamilyRoom` est appelé
+  après la création d'un enfant (FamilyRegister), pour que le salon existe côté
+  enfant sans attendre que le parent ouvre le chat familial.
+- **Âge minimum 12 ans** : tranches proposées limitées à `12-14 ans` et
+  `15-17 ans` (défaut `12-14 ans`), mention « Âge minimum pour un compte
+  enfant : 12 ans », contrôle dans `validate()` **et** dans
+  `createChildAccount` (code `family/age-too-young`).
+- **Test UI enfant (9/9)** : connexion enfant → messagerie → bouton chat
+  familial → message dans le groupe → membres → conversation privée avec le
+  parent → enregistrée. 
+- **Test UI âge (6/6)** : seule [12-14 ans, 15-17 ans] est proposée, mention
+  affichée.
+- `src/lib/family.ts` : accents réparés (fichier double-encodé).

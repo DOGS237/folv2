@@ -17,11 +17,13 @@ import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { useRouter } from "../lib/router";
 import { useSession } from "../lib/session";
-import { createChildAccount } from "../lib/family";
+import { createChildAccount, isAgeRangeAllowed } from "../lib/family";
+import { ensureFamilyRoom } from "../lib/familyChat";
 import { searchDirectory, type DirectoryUser } from "../lib/directory";
 import { cn } from "../lib/utils";
 
-const AGE_RANGES = ["3-5 ans", "6-8 ans", "9-11 ans", "12-14 ans", "15-17 ans"];
+// Âge minimum pour inscrire un compte enfant : 12 ans.
+const AGE_RANGES = ["12-14 ans", "15-17 ans"];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -38,7 +40,7 @@ export function FamilyRegister() {
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [ageRange, setAgeRange] = useState(AGE_RANGES[1]);
+  const [ageRange, setAgeRange] = useState(AGE_RANGES[0]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -79,6 +81,12 @@ export function FamilyRegister() {
     if (!firstName.trim() || !lastName.trim()) {
       return t("family.register.errors.name", "Indiquez le prénom et le nom.");
     }
+    if (!isAgeRangeAllowed(ageRange)) {
+      return t(
+        "family.register.errors.ageTooYoung",
+        "L'inscription d'un enfant est réservée aux 12 ans et plus.",
+      );
+    }
     if (!EMAIL_REGEX.test(email.trim())) {
       return t("login.errors.email", "Adresse e-mail invalide.");
     }
@@ -115,6 +123,17 @@ export function FamilyRegister() {
         coParentUid: coParent?.uid ?? null,
       });
       setCreated({ name: result.childName, email: email.trim() });
+      // Le salon familial est préparé tout de suite : l'enfant peut ainsi
+      // écrire à tous les membres du groupe dès sa première connexion, sans
+      // attendre que le parent ouvre le chat familial.
+      try {
+        await ensureFamilyRoom({
+          ownerUid: uid,
+          ownerName: profile?.user_name || "",
+        });
+      } catch (roomError) {
+        console.warn("Préparation du salon familial impossible:", roomError);
+      }
     } catch (createError: any) {
       const code = createError?.code ?? "";
       if (code === "auth/email-already-in-use") {
@@ -129,6 +148,13 @@ export function FamilyRegister() {
           t(
             "family.register.errors.weakPassword",
             "Le mot de passe doit contenir au moins 6 caractères.",
+          ),
+        );
+      } else if (code === "family/age-too-young") {
+        setError(
+          t(
+            "family.register.errors.ageTooYoung",
+            "L'inscription d'un enfant est réservée aux 12 ans et plus.",
           ),
         );
       } else {
@@ -288,6 +314,12 @@ export function FamilyRegister() {
               ))}
             </select>
           </div>
+          <p className="px-1 text-[11px] text-slate-500">
+            {t(
+              "family.register.ageHint",
+              "Âge minimum pour un compte enfant : 12 ans.",
+            )}
+          </p>
 
           <Input
             placeholder={t("family.register.email", "Email de l'enfant")}

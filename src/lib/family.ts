@@ -1,16 +1,16 @@
-﻿/**
- * Espace Famille â€” donnÃ©es.
+/**
+ * Espace Famille — données.
  *
- * Deux responsabilitÃ©s :
- *  1. lire les enfants rattachÃ©s Ã  un parent (`families/{parentUid}/children`) ;
- *  2. crÃ©er un compte enfant SANS toucher Ã  la session du parent.
+ * Deux responsabilités :
+ *  1. lire les enfants rattachés à un parent (`families/{parentUid}/children`) ;
+ *  2. créer un compte enfant SANS toucher à la session du parent.
  *
- * âš ï¸ CrÃ©ation d'un enfant : on utilise une instance Firebase SECONDAIRE.
+ * ⚠️ Création d'un enfant : on utilise une instance Firebase SECONDAIRE.
  *    `createUserWithEmailAndPassword` sur l'instance principale remplacerait la
- *    session du parent par celle de l'enfant â€” c'est ce qui, dans la version
- *    prÃ©cÃ©dente, faisait basculer le parent dans le compte de son enfant.
- *    Avec une instance Ã  part, le parent reste connectÃ©, et l'Ã©criture du lien
- *    familial se fait Â« en tant que l'enfant Â», comme l'exigent les rÃ¨gles.
+ *    session du parent par celle de l'enfant — c'est ce qui, dans la version
+ *    précédente, faisait basculer le parent dans le compte de son enfant.
+ *    Avec une instance à part, le parent reste connecté, et l'écriture du lien
+ *    familial se fait « en tant que l'enfant », comme l'exigent les règles.
  */
 import { deleteApp, initializeApp } from "firebase/app";
 import {
@@ -33,7 +33,20 @@ import type { FamilyChildLink } from "./types";
 
 export const FAMILIES_COLLECTION = "families";
 
-/** Enfants rattachÃ©s Ã  ce parent. */
+/** Âge minimum pour inscrire un compte enfant. */
+export const MINOR_MIN_AGE = 12;
+
+/**
+ * La tranche d'âge (« 12-14 ans ») correspond-elle à un enfant de 12 ans ou
+ * plus ? Le nombre de départ de la tranche fait foi.
+ */
+export function isAgeRangeAllowed(ageRange: string): boolean {
+  const match = /^\s*(\d+)/.exec(ageRange ?? "");
+  if (!match) return false;
+  return Number(match[1]) >= MINOR_MIN_AGE;
+}
+
+/** Enfants rattachés à ce parent. */
 export async function listChildren(
   parentUid: string,
 ): Promise<FamilyChildLink[]> {
@@ -43,7 +56,7 @@ export async function listChildren(
   return snapshot.docs.map((entry) => entry.data() as FamilyChildLink);
 }
 
-/** Ã‰coute les enfants rattachÃ©s Ã  ce parent. */
+/** Écoute les enfants rattachés à ce parent. */
 export function subscribeToChildren(
   parentUid: string,
   callback: (children: FamilyChildLink[]) => void,
@@ -59,10 +72,10 @@ export function subscribeToChildren(
 }
 
 /**
- * CrÃ©e le compte enfant, sa fiche profil, puis son rattachement au parent.
+ * Crée le compte enfant, sa fiche profil, puis son rattachement au parent.
  *
- * Le second parent Ã©ventuel est rattachÃ© dans la mÃªme opÃ©ration : l'enfant
- * apparaÃ®t alors chez les deux parents.
+ * Le second parent éventuel est rattaché dans la même opération : l'enfant
+ * apparaît alors chez les deux parents.
  */
 export async function createChildAccount(params: {
   parentUid: string;
@@ -74,6 +87,15 @@ export async function createChildAccount(params: {
   password: string;
   coParentUid?: string | null;
 }): Promise<{ childUid: string; childName: string }> {
+  // Âge minimum : 12 ans. Contrôle ici aussi, pour qu'un appel direct à cette
+  // fonction ne puisse pas créer un compte enfant plus jeune.
+  if (!isAgeRangeAllowed(params.ageRange)) {
+    throw Object.assign(
+      new Error("L'inscription d'un enfant est réservée aux 12 ans et plus."),
+      { code: "family/age-too-young" },
+    );
+  }
+
   const firstName = params.firstName.trim();
   const lastName = params.lastName.trim();
   const childName = `${firstName} ${lastName}`.trim();
@@ -112,7 +134,7 @@ export async function createChildAccount(params: {
       created_at: new Date().toISOString(),
     });
 
-    // Liens familiaux, Ã©crits Â« en tant que l'enfant Â» (rÃ¨gle : me() == childUid).
+    // Liens familiaux, écrits « en tant que l'enfant » (règle : me() == childUid).
     const parentUids = [params.parentUid];
     if (params.coParentUid && params.coParentUid !== params.parentUid) {
       parentUids.push(params.coParentUid);
@@ -141,12 +163,12 @@ export async function createChildAccount(params: {
     try {
       await firebaseSignOut(secondaryAuth);
     } catch {
-      // sans consÃ©quence
+      // sans conséquence
     }
     try {
       await deleteApp(secondaryApp);
     } catch {
-      // sans consÃ©quence
+      // sans conséquence
     }
   }
 }
