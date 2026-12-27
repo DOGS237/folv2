@@ -96,3 +96,13 @@ il écrit dans le groupe, puis ouvre une conversation privée avec le parent
 depuis la liste des membres.
 `age-test.js` ouvre « Inscrire un enfant » et vérifie que seules les tranches
 12-14 ans et 15-17 ans sont proposées.
+
+## Tester notifications et réponse aux messages
+
+```bash
+node scripts/ui-notify-reply-test.js
+```
+
+Deux adultes + un parent et son enfant : badge de non-lus sur l'icône de chat
+(privé et groupe), sélection d'un message pour répondre (en privé et dans le
+groupe), affichage du message cité.

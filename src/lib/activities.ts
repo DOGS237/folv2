@@ -329,6 +329,8 @@ export interface RadialEntry {
   onSelect: () => void;
   /** Grisé et non cliquable, comme dans l'ancien menu. */
   disabled?: boolean;
+  /** Pastille de notification (messages non lus), affichée sur l'icône. */
+  badge?: number;
 }
 
 export const ICONS = {

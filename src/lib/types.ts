@@ -46,6 +46,14 @@ export interface UserProfile {
 
   created_at?: string;
   updatedAt?: unknown;
+
+  /**
+   * Marques de lecture des salons familiaux : `{ [roomId]: ISO }`. Sert au
+   * badge de non-lus (messages du groupe arrivés après la dernière lecture).
+   * Écrit sur le profil de chacun (les règles autorisent l'écriture de son
+   * propre document).
+   */
+  family_read_marks?: Record<string, string>;
 }
 
 /** Un mineur : les deux marques sont présentes. */
@@ -122,6 +130,8 @@ export interface FamilyMessage {
   senderId: string;
   text: string;
   attachment?: ChatAttachment | null;
+  /** Message auquel celui-ci répond (même forme que la messagerie privée). */
+  replyTo?: ChatReply | null;
   createdAt?: unknown;
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
-import { LogOut, UserCog } from "lucide-react";
+import { LogOut, MessageSquare, UserCog } from "lucide-react";
 import { RadialMenu } from "../components/RadialMenu";
 import { LanguageSwitcher } from "../components/ui/LanguageSwitcher";
 import { MenuEntrancePortal, type PortalTheme } from "../components/MenuEntrancePortal";
@@ -12,6 +12,7 @@ import { useRouter } from "../lib/router";
 import { useSession } from "../lib/session";
 import { savePathway } from "../lib/auth";
 import { subscribeToChats } from "../lib/chat";
+import { subscribeToFamilyUnread } from "../lib/familyUnread";
 import { isMinorProfile, pathwayOf } from "../lib/types";
 import { ICONS, type RadialEntry } from "../lib/activities";
 import { MINOR_ITEM_IDS, minorCompletedRounds } from "../lib/minorContent";
@@ -108,6 +109,27 @@ export function Home() {
       (error) => console.warn("Compteur de non-lus indisponible:", error),
     );
   }, [uid]);
+
+  // Non-lus des salons familiaux (groupe) : messages arrivés après ma dernière
+  // lecture (marque enregistrée sur le profil).
+  const [familyUnread, setFamilyUnread] = useState(0);
+  const familyReadMarks = profile?.family_read_marks;
+  useEffect(() => {
+    if (!uid) {
+      setFamilyUnread(0);
+      return;
+    }
+    return subscribeToFamilyUnread({
+      uid,
+      readMarks: familyReadMarks,
+      onCount: setFamilyUnread,
+      onError: (error) =>
+        console.warn("Compteur de non-lus du groupe indisponible:", error),
+    });
+  }, [uid, familyReadMarks]);
+
+  /** Total affiché sur l'icône de chat et sur l'entrée de messagerie du menu. */
+  const totalUnread = unreadMessages + familyUnread;
 
   const entries = useMemo<RadialEntry[]>(() => {
     // ═══════════════════════════════════════════════════════════════════════
@@ -410,6 +432,19 @@ export function Home() {
     return defs.map((def) => toEntry(def, active.has(def.id)));
   }, [minor, pathway, navigate, t, hasCompletedQuiz]);
 
+  // Pastille de notification sur l'entrée de messagerie : « Chat » quand le
+  // menu en a une (Zoé, enfant), sinon « Social » (le menu Bio n'a pas de
+  // « Chat », la messagerie y passe par Social).
+  const menuEntries = useMemo<RadialEntry[]>(() => {
+    if (totalUnread <= 0) return entries;
+    const hasChatEntry = entries.some((entry) => entry.id === "chat");
+    return entries.map((entry) =>
+      entry.id === (hasChatEntry ? "chat" : "social")
+        ? { ...entry, badge: totalUnread }
+        : entry,
+    );
+  }, [entries, totalUnread]);
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -443,11 +478,19 @@ export function Home() {
             </h1>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {unreadMessages > 0 && (
-              <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-bold text-white">
-                {unreadMessages}
-              </span>
-            )}
+            <button
+              type="button"
+              onClick={() => navigate("chatPage")}
+              className="relative rounded-full border border-white/20 bg-white/10 p-2 text-slate-200 transition-colors hover:text-gold-300"
+              aria-label={t("home.messaging", "Messagerie")}
+            >
+              <MessageSquare size={16} />
+              {totalUnread > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-bold text-white">
+                  {totalUnread > 9 ? "9+" : totalUnread}
+                </span>
+              )}
+            </button>
             <LanguageSwitcher variant="light" />
             <button
               type="button"
@@ -485,7 +528,7 @@ export function Home() {
         {/* Menu radial */}
         <div className="flex flex-1 items-center justify-center px-4 pb-8">
           <RadialMenu
-            entries={entries}
+            entries={menuEntries}
             center={
               <button
                 type="button"

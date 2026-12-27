@@ -647,3 +647,31 @@ scripts réappliqués (`e4a4e93`).
 - **Test UI âge (6/6)** : seule [12-14 ans, 15-17 ans] est proposée, mention
   affichée.
 - `src/lib/family.ts` : accents réparés (fichier double-encodé).
+
+### Notifications sur l'icône de chat + répondre à un message
+
+**Badge de non-lus**
+- En-tête de l'accueil : bouton **icône de chat** (ouvre la messagerie) avec
+  pastille du total non lu (9+ au-delà de 9).
+- Menu radial : pastille sur l'entrée **Chat** (parcours Zoé / enfant), ou sur
+  **Social** pour le menu Bio (le menu Bio n'a pas d'entrée Chat, la messagerie
+  passe par Social).
+- Le total = non-lus des conversations privées + non-lus des **salons
+  familiaux**. Pour le groupe, il n'y a pas de compteur `unread` sur
+  `familyChats` (seul le propriétaire peut écrire le salon) : une marque de
+  lecture par salon est enregistrée sur le profil (`family_read_marks`), que
+  chacun peut écrire. Un salon jamais ouvert reçoit une marque « maintenant » :
+  l'historique n'est pas compté, les messages suivants le sont. Ouvrir le salon
+  met la marque à jour → le badge retombe.
+
+**Répondre à un message**
+- **Privé** : la fonction existait (petite icône de réponse) ; désormais **taper
+  la bulle** sélectionne le message (contour cyan) et ouvre la barre de réponse.
+- **Groupe** : ajouté — `replyTo` est enregistré sur les messages du salon, le
+  message cité s'affiche au-dessus du texte, et la barre de réponse montre le
+  message choisi avant l'envoi.
+- Les règles Firestore acceptent `replyTo` sans changement (champ libre).
+
+**Test d'interface : 18/18** (privé : badge 1, réponse citée des deux côtés ;
+groupe : badge 1 après message du parent, réponse citée dans le salon), 0 erreur
+console. Script : `scripts/ui-notify-reply-test.js`.

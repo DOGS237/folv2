@@ -8,9 +8,11 @@ import {
   Link2,
   Loader2,
   Lock,
+  Reply,
   Send,
   ShieldCheck,
   Users,
+  X,
 } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { useRouter } from "../lib/router";
@@ -18,6 +20,7 @@ import { useSession } from "../lib/session";
 import { listChildren } from "../lib/family";
 import {
   ensureFamilyRoom,
+  markFamilyRoomRead,
   sendFamilyMessage,
   subscribeToFamilyMessages,
   subscribeToFamilyRooms,
@@ -77,6 +80,8 @@ export function FamilyChatPage() {
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Message auquel on est en train de répondre (citation). */
+  const [replyingTo, setReplyingTo] = useState<FamilyChatMessage | null>(null);
 
   const [membersOpen, setMembersOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -156,13 +161,46 @@ export function FamilyChatPage() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, activeRoom?.id]);
 
+  // 5. Marque le salon comme lu jusqu'au dernier message : le badge de non-lus
+  //    de l'accueil retombe (marque enregistrée sur le profil).
+  useEffect(() => {
+    if (!uid || !activeRoom?.id || messages.length === 0) return;
+    const latestMs = messages.reduce((max, message) => {
+      const value = message.createdAt as
+        | { toMillis?: () => number }
+        | null
+        | undefined;
+      const ms = typeof value?.toMillis === "function" ? value.toMillis() : 0;
+      return Math.max(max, ms);
+    }, 0);
+    if (latestMs <= 0) return;
+    const stored = profile?.family_read_marks?.[activeRoom.id];
+    if (stored && Date.parse(stored) >= latestMs) return;
+    void markFamilyRoomRead(uid, activeRoom.id, new Date(latestMs).toISOString()).catch(
+      () => undefined,
+    );
+  }, [uid, activeRoom?.id, messages, profile?.family_read_marks]);
+
   const handleSend = async () => {
     if (!uid || !activeRoom?.id || !input.trim() || isSending) return;
     const text = input;
+    const replyPayload = replyingTo
+      ? {
+          messageId: replyingTo.id,
+          senderId: replyingTo.senderId,
+          text: replyingTo.text.slice(0, 240),
+        }
+      : null;
     setInput("");
+    setReplyingTo(null);
     setIsSending(true);
     try {
-      await sendFamilyMessage({ roomId: activeRoom.id, senderId: uid, text });
+      await sendFamilyMessage({
+        roomId: activeRoom.id,
+        senderId: uid,
+        text,
+        replyTo: replyPayload,
+      });
     } catch (sendError) {
       console.error("Envoi impossible:", sendError);
       setInput(text);
@@ -373,11 +411,21 @@ export function FamilyChatPage() {
                     className={cn("flex", mine ? "justify-end" : "justify-start")}
                   >
                     <div
+                      onClick={() => setReplyingTo(message)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setReplyingTo(message);
+                        }
+                      }}
                       className={cn(
-                        "max-w-[80%] rounded-2xl px-3 py-2 text-sm shadow",
+                        "max-w-[80%] cursor-pointer rounded-2xl px-3 py-2 text-sm shadow transition-shadow",
                         mine
                           ? "bg-emerald-600/90 text-white"
                           : "bg-white/10 text-slate-100",
+                        replyingTo?.id === message.id && "ring-2 ring-cyan-400",
                       )}
                     >
                       {!mine && (
@@ -385,15 +433,37 @@ export function FamilyChatPage() {
                           {nameOf(message.senderId)}
                         </p>
                       )}
+                      {message.replyTo && (
+                        <div className="mb-1 rounded-lg border-l-2 border-white/30 bg-black/20 px-2 py-1">
+                          <p className="text-[10px] font-bold text-cyan-200">
+                            {message.replyTo.senderId === uid
+                              ? t("chat.you", "Moi")
+                              : nameOf(message.replyTo.senderId)}
+                          </p>
+                          <p className="truncate text-[11px] text-slate-300">
+                            {message.replyTo.text}
+                          </p>
+                        </div>
+                      )}
                       <p className="whitespace-pre-wrap break-words">{message.text}</p>
-                      <p
-                        className={cn(
-                          "mt-1 text-right text-[10px]",
-                          mine ? "text-emerald-100/70" : "text-slate-400",
-                        )}
-                      >
-                        {formatTime(message.createdAt)}
-                      </p>
+                      <div className="mt-1 flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setReplyingTo(message)}
+                          className="text-[10px] text-white/50 hover:text-white/90"
+                          aria-label={t("chat.reply", "Répondre")}
+                        >
+                          <Reply size={12} />
+                        </button>
+                        <span
+                          className={cn(
+                            "text-[10px]",
+                            mine ? "text-emerald-100/70" : "text-slate-400",
+                          )}
+                        >
+                          {formatTime(message.createdAt)}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 );
@@ -406,6 +476,22 @@ export function FamilyChatPage() {
 
       {/* Saisie */}
       <div className="border-t border-white/10 px-3 py-2.5">
+        {replyingTo && (
+          <div className="mb-2 flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5">
+            <Reply size={14} className="shrink-0 text-cyan-300" />
+            <p className="min-w-0 flex-1 truncate text-[11px] text-slate-400">
+              {replyingTo.text}
+            </p>
+            <button
+              type="button"
+              onClick={() => setReplyingTo(null)}
+              className="text-slate-400 hover:text-white"
+              aria-label={t("common.cancel", "Annuler")}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
         <div className="flex items-end gap-2">
           <input
             value={input}

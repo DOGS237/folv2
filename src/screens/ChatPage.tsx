@@ -511,9 +511,19 @@ export function ChatPage() {
                       className={cn("flex", mine ? "justify-end" : "justify-start")}
                     >
                       <div
+                        onClick={() => setReplyingTo(message)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            setReplyingTo(message);
+                          }
+                        }}
                         className={cn(
-                          "max-w-[80%] rounded-2xl px-3 py-2 text-sm shadow",
+                          "max-w-[80%] cursor-pointer rounded-2xl px-3 py-2 text-sm shadow transition-shadow",
                           mine ? "bg-emerald-600/90 text-white" : "bg-white/10 text-slate-100",
+                          replyingTo?.id === message.id && "ring-2 ring-cyan-400",
                         )}
                       >
                         {message.replyTo && (

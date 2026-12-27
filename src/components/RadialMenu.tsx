@@ -70,13 +70,24 @@ export function RadialMenu({
           >
             <span
               className={cn(
-                "flex items-center justify-center rounded-full",
+                "relative flex items-center justify-center rounded-full",
                 compact ? "h-8 w-8 sm:h-9 sm:w-9" : "h-12 w-12 sm:h-14 sm:w-14",
                 "bg-white/10 border border-white/15 backdrop-blur-md shadow-lg",
                 entry.disabled ? "text-slate-400" : "text-white hover:bg-white/20",
               )}
             >
               <Icon className={compact ? "h-4 w-4" : "h-6 w-6 sm:h-7 sm:w-7"} strokeWidth={1.6} />
+              {!!entry.badge && entry.badge > 0 && (
+                <span
+                  aria-label={`${entry.badge} message(s) non lu(s)`}
+                  className={cn(
+                    "absolute -right-1 -top-1 flex items-center justify-center rounded-full bg-emerald-500 font-bold text-white shadow",
+                    compact ? "h-4 min-w-4 px-1 text-[8px]" : "h-5 min-w-5 px-1 text-[10px]",
+                  )}
+                >
+                  {entry.badge > 9 ? "9+" : entry.badge}
+                </span>
+              )}
             </span>
             <span
               className={cn(

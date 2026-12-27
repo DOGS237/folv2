@@ -173,11 +173,12 @@ export function subscribeToFamilyMessages(
   );
 }
 
-/** Envoie un message dans le salon. */
+/** Envoie un message dans le salon (avec citation éventuelle d'un message). */
 export async function sendFamilyMessage(params: {
   roomId: string;
   senderId: string;
   text: string;
+  replyTo?: { messageId: string; senderId: string; text: string } | null;
 }): Promise<void> {
   const text = params.text.trim();
   if (!text) return;
@@ -186,7 +187,22 @@ export async function sendFamilyMessage(params: {
     {
       senderId: params.senderId,
       text,
+      replyTo: params.replyTo ?? null,
       createdAt: serverTimestamp(),
     },
   );
+}
+
+/**
+ * Marque un salon familial comme lu jusqu'à `iso` (profil de l'utilisateur).
+ * Sert au badge de non-lus ; l'écriture du profil est autorisée par les règles.
+ */
+export async function markFamilyRoomRead(
+  uid: string,
+  roomId: string,
+  iso: string,
+): Promise<void> {
+  await updateDoc(doc(db, "users", uid), {
+    [`family_read_marks.${roomId}`]: iso,
+  });
 }
