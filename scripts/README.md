@@ -120,3 +120,14 @@ résultat, Q2/Q3 jamais posées, profil `bio` vérifié en REST) ; « En
 Jésus-Christ » → Q2 puis Q3 apparaissent (aucune barre d'étapes, aucun texte
 n'annonçant la suite), Repentance → Zoé, Baptême seul → Bio (profils vérifiés) ;
 et dans Social > pays : Événements / Actualités.
+
+## Tester le nouveau questionnaire (BIO et ZOÉ)
+
+```bash
+node scripts/ui-quiz-test.js
+```
+
+Crée un adulte BIO et un adulte ZOÉ, ouvre αlpha > PAROLE et Ωmega > COGNITIF :
+thèmes et sous-dimensions du document, 5 questions × 4 réponses par tour, score
+enregistré (15/15 pour 5 × Oui ; 9/15 pour Oui+Non+Parfois+Pas vraiment+Oui),
+verrou hebdomadaire, tour suivant débloqué, dimension sans questionnaire.

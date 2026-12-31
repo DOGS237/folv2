@@ -6,3 +6,6 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Fichiers de verrou des editeurs (Word / LibreOffice)
+.~lock*

@@ -727,3 +727,33 @@ console. Script : `scripts/ui-notify-reply-test.js`.
   résultat + « Entrer dans le jeu »).
 - Tests : `ui-branch-test.js` **21/21**, `ui-registration-test.js` **13/13**
   (dont parent connecté → Inscrire un enfant).
+
+### Nouveau questionnaire (BIO et ZOÉ) — source : `Questionnaires/Quiz Bio (1).docx`
+
+- **Contenu** : 10 thèmes × 4 sous-dimensions du document (Pensées / Motivation /
+  Actions / Émotions) × 5 questions = **200 questions**, chacune avec 4 réponses
+  (Oui / Non / Parfois-Incertain / Pas vraiment). Même questionnaire pour BIO
+  (αlpha) et ZOÉ (Ωmega).
+- **Barème** : Oui = 3, Parfois / Incertain = 2, Pas vraiment = 1, Non = 0 →
+  score du tour 0..15 (même mécanique : 4 « tours » par dimension, verrou
+  hebdomadaire, déblocage séquentiel, champs de profil inchangés
+  `alpha_<dim>_round_<n>_score` / `omega_…`).
+- **Chronomètre 90 s supprimé** (le formulaire demande 5 questions à 4 réponses ;
+  le document ne prévoit pas de minuteur). Le rappel « Sauf indication
+  contraire, les questions portent sur la semaine écoulée » s'affiche en tête.
+- **Correspondance thème → dimension** : croyance→parole, prière→priere,
+  émotions→emotion/emotions, social→social, corps→corps,
+  intellectuel→psychique/cognitif, environnement→environnement,
+  famille→famille, finances→finances/finance, travail→travail. Les 5 dimensions
+  Ωmega sans questionnaire (fruits, dons, discipulat, témoignage, évaluation)
+  gardent leur message « contenu manquant ».
+- **Écrans** : la dimension affiche les titres du document (thème en titre,
+  sous-dimensions comme tours) ; le tour ouvre un panneau avec les 5 questions,
+  les 4 réponses par question, le compteur « x / 5 questions répondues », et le
+  score « 15 / 15 » (ou « … — fait cette semaine ») une fois validé.
+- **Ancien contenu** : `pathwayRoundValues.ts` supprimé ; anciennes questions /
+  options des locales non utilisées (le quiz live lit `src/lib/quizContent.ts`).
+- **Questionnaires** : le document source est fourni en français ; le texte des
+  questions est affiché en français (libellés de réponses FR/EN), les anciennes
+  traductions ne servent plus au quiz.
+- **Test d'interface : 24/24** (`scripts/ui-quiz-test.js`), 0 erreur console.

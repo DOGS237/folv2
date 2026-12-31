@@ -1,11 +1,11 @@
 /**
  * Contenu et progression des dimensions (Alpha / Oméga).
  *
- * Le contenu réel est déjà dans les fichiers de traduction :
- *  · `alpha.options.<dimension>_r<n>` : libellés des options d'un tour ;
- *  · `alpha.question<Dimension>R<n>` : question du tour ;
- *  · les VALEURS de scoring, elles, sont extraites dans
- *    `pathwayRoundValues.ts` (même ordre que les libellés).
+ * Le contenu des questionnaires vient de `quizContent.ts` (nouveau
+ * questionnaire « Quiz Bio (1) », identique pour BIO et ZOÉ : 10 thèmes ×
+ * 4 sous-dimensions × 5 questions à 4 réponses). Chaque sous-dimension est un
+ * « tour » (1 à 4) ; le score d'un tour est la somme des valeurs des 5 réponses
+ * (Oui=3, Parfois=2, Pas vraiment=1, Non=0 → 0 à 15).
  *
  * Progression : un score par tour est enregistré SUR LE PROFIL, avec les noms
  * de champs de l'application existante (`alpha_parole_round_1_score`…). Ce qui a
@@ -14,32 +14,16 @@
  */
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
-import { ALPHA_ROUND_VALUES, OMEGA_ROUND_VALUES } from "./pathwayRoundValues";
+import { hasQuizContent } from "./quizContent";
 import type { UserProfile } from "./types";
 
 export type ContentPathway = "alpha" | "omega";
 
 export const ROUNDS_PER_DIMENSION = 4;
-/** Nombre maximal de réponses sélectionnables (comme dans l'application existante). */
-export const MAX_SELECTIONS = 3;
 
-const VALUES: Record<ContentPathway, Record<string, number[]>> = {
-  alpha: ALPHA_ROUND_VALUES,
-  omega: OMEGA_ROUND_VALUES,
-};
-
-/** Valeurs de scoring d'un tour, ou `null` si ce contenu n'existe pas. */
-export function roundValues(
-  pathway: ContentPathway,
-  dimension: string,
-  round: number,
-): number[] | null {
-  return VALUES[pathway]?.[`${dimension}_r${round}`] ?? null;
-}
-
-/** Ce contenu est-il disponible (porté depuis l'application existante) ? */
+/** Ce contenu est-il disponible (un thème du questionnaire existe) ? */
 export function hasContent(pathway: ContentPathway, dimension: string): boolean {
-  return roundValues(pathway, dimension, 1) !== null;
+  return hasQuizContent(pathway, dimension);
 }
 
 /** Nom du champ de progression, identique à l'application existante. */
