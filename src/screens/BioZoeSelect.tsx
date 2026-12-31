@@ -8,7 +8,7 @@ import { useSession } from "../lib/session";
 import { savePathway } from "../lib/auth";
 import { cn } from "../lib/utils";
 
-type Step = "intro" | "q1" | "q2" | "q3" | "result";
+type Step = "q1" | "q2" | "q3" | "result";
 type Foundation =
   | "ancestors"
   | "allah"
@@ -32,23 +32,25 @@ const ACTS238: Acts238[] = ["repentance", "baptism", "spirit"];
  * Orientation à l'inscription : Bio (bien-être) ou Zoé (accompagnement
  * spirituel).
  *
- * Au départ, UNE SEULE étape : « En qui crois-tu ? » (q1). Les deux autres
- * étapes — Jésus comme chemin, vérité et vie (q2), puis Actes 2:38 (q3) — ne
- * sont posées qu'à ceux qui ont choisi Jésus-Christ. Objectif : ne pas imposer
- * un vocabulaire chrétien à tous (éviter les préjugés sur l'application) et
- * bien orienter ceux qui sont véritablement Zoé vers leur plate-forme.
+ * Au départ, UNE SEULE étape visible : « En qui crois-tu ? » — aucun texte ni
+ * indicateur ne laisse deviner qu'il y a une suite (pas d'écran d'introduction,
+ * pas de barre de progression). Les deux autres étapes — Jésus comme chemin,
+ * vérité et vie (q2), puis Actes 2:38 (q3) — ne sont posées qu'à ceux qui ont
+ * choisi Jésus-Christ.
  *
- * Règles (celles de l'application d'origine) :
- *   · q1 ≠ Jésus-Christ → Bio directement (q2 et q3 ne s'affichent pas) ;
+ * Règles :
+ *   · q1 ≠ Jésus-Christ → le compte Bio est créé immédiatement (parcours
+ *     enregistré, retour direct à l'accueil ; q2 et q3 ne sont jamais posées) ;
  *   · q2 = Non → Bio ;
- *   · q3 : Repentance cochée → Zoé, sinon Bio.
+ *   · q3 : Repentance cochée → Zoé, sinon Bio (règle de l'application
+ *     d'origine).
  */
 export function BioZoeSelect() {
   const { t } = useTranslation();
   const { replace } = useRouter();
   const { uid } = useSession();
 
-  const [step, setStep] = useState<Step>("intro");
+  const [step, setStep] = useState<Step>("q1");
   const [foundation, setFoundation] = useState<Foundation | null>(null);
   const [jesusIsWay, setJesusIsWay] = useState<boolean | null>(null);
   const [acts238, setActs238] = useState<Acts238[]>([]);
@@ -64,7 +66,7 @@ export function BioZoeSelect() {
     );
   };
 
-  const finish = async () => {
+  const finish = async (pathway: "bio" | "zoe") => {
     if (isSaving) return;
     if (!uid) {
       // Session fermée entre-temps (réseau, compte supprimé…) : sans ce
@@ -80,7 +82,7 @@ export function BioZoeSelect() {
     setIsSaving(true);
     setError(null);
     try {
-      await savePathway(uid, suggestedPathway);
+      await savePathway(uid, pathway);
       replace("home");
     } catch (saveError) {
       console.error("Enregistrement du parcours impossible:", saveError);
@@ -95,10 +97,6 @@ export function BioZoeSelect() {
     }
   };
 
-  // La barre à 3 étapes n'apparaît qu'une fois Jésus-Christ choisi : au départ
-  // il n'y a qu'une seule étape (q1), donc pas de barre.
-  const progressIndex = step === "q1" ? 0 : step === "q2" ? 2 : step === "q3" ? 3 : 0;
-
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -106,63 +104,33 @@ export function BioZoeSelect() {
       className="absolute inset-0 overflow-y-auto bg-brand-50"
     >
       <div className="w-full max-w-lg mx-auto px-6 py-8 sm:px-10 sm:py-12">
-        {step === "intro" ? (
+        {step !== "result" && (
           <button
             type="button"
-            onClick={() => replace("authSelect")}
+            onClick={() => {
+              if (step === "q3") setStep("q2");
+              else if (step === "q2") setStep("q1");
+              else replace("authSelect");
+            }}
             className="text-slate-400 hover:text-slate-900 transition-colors"
             aria-label={t("common.back", "Retour")}
           >
             <ArrowLeft size={26} />
           </button>
-        ) : step !== "result" ? (
-          <button
-            type="button"
-            onClick={() => setStep(step === "q3" ? "q2" : step === "q2" ? "q1" : "intro")}
-            className="text-slate-400 hover:text-slate-900 transition-colors"
-            aria-label={t("common.back", "Retour")}
-          >
-            <ArrowLeft size={26} />
-          </button>
-        ) : null}
+        )}
 
         {step !== "result" && (
           <div className="mt-6 mb-2">
             <h2 className="text-3xl sm:text-4xl font-display font-medium text-slate-900 mb-2">
               {t("bioZoe.title", "Évaluation d'Orientation")}
             </h2>
-            {progressIndex > 0 && (
-              <div className="flex gap-2 mt-4">
-                {[1, 2, 3].map((index) => (
-                  <span
-                    key={index}
-                    className={cn(
-                      "h-1.5 flex-1 rounded-full transition-colors",
-                      index <= progressIndex ? "bg-gold-400" : "bg-slate-200",
-                    )}
-                  />
-                ))}
-              </div>
-            )}
           </div>
         )}
 
-        {step === "intro" && (
-          <div className="space-y-5">
-            <p className="text-slate-600 leading-relaxed">
-              {t("bioZoe.subtitle", "")}
-            </p>
-            <p className="text-sm text-slate-500 leading-relaxed italic">
-              {t("bioZoe.confidential", "")}
-            </p>
-            <Button
-              size="lg"
-              className="w-full h-14 text-lg"
-              onClick={() => setStep("q1")}
-            >
-              {t("bioZoe.start", "Commencer le quiz")}
-            </Button>
-          </div>
+        {error && step !== "result" && (
+          <p className="mb-3 rounded-xl bg-rose-50 px-3 py-2 text-sm font-medium text-rose-600">
+            {error}
+          </p>
         )}
 
         {step === "q1" && (
@@ -182,9 +150,10 @@ export function BioZoeSelect() {
                     // Jésus-Christ choisi : les deux autres étapes apparaissent.
                     setStep("q2");
                   } else {
-                    // Une seule étape suffit : orientation directe vers Bio.
-                    setSuggestedPathway("bio");
-                    setStep("result");
+                    // Compte Bio créé directement : parcours enregistré et
+                    // retour à l'accueil, sans écran de résultat ni autre
+                    // question.
+                    void finish("bio");
                   }
                 }}
               />
@@ -277,7 +246,7 @@ export function BioZoeSelect() {
             <Button
               size="lg"
               className="w-full h-14 text-lg"
-              onClick={() => void finish()}
+              onClick={() => void finish(suggestedPathway)}
               disabled={isSaving}
             >
               {isSaving ? (

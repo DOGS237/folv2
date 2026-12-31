@@ -704,3 +704,26 @@ console. Script : `scripts/ui-notify-reply-test.js`.
   **Sports → Actualités** (icône journal), traductions fr/en à jour
   (`countryDetail.events`, `countryDetail.news`).
 - Test d'interface : **16/16** (`scripts/ui-branch-test.js`), 0 erreur console.
+
+### Inscription allégée : enfant via le compte parent, Bio direct, aucune étape annoncée
+
+- **Entrée d'inscription** : plus de choix « Pour moi / Pour mon enfant » à
+  l'accueil (`RegisterSelect` supprimé, route retirée). « Créer un compte »
+  mène directement au formulaire adulte. Un compte enfant se crée **uniquement
+  depuis le compte d'un parent connecté** : Groupe → Familles → « Inscrire un
+  enfant ». L'intention `pendingIntent` et le retour au formulaire enfant après
+  connexion sont retirés ; `Login` renvoie toujours à l'accueil.
+- **Orientation** : une seule question affichée à l'inscription (« En qui
+  crois-tu ? ») — plus d'écran d'introduction ni de barre de progression
+  (supprimés). Aucun texte n'annonce d'autres étapes : `bioZoe.subtitle`,
+  `bioZoe.confidential`, `bioZoe.start` retirés des locales ; sous-titre q2
+  reformulé (« La centralité de votre foi chrétienne : ») ; sous-titre du
+  résultat reformulé.
+- **Réponse ≠ Jésus-Christ** : le compte **Bio** est créé immédiatement
+  (`savePathway(uid, "bio")`) et l'application ouvre l'accueil — pas d'écran de
+  résultat, Q2/Q3 jamais affichées. Vérifié en REST : `user_mode` et
+  `selected_pathway` = `bio`.
+- **Jésus-Christ** : Q2 puis (Oui) Q3 ; Repentance → Zoé, sinon Bio (écran de
+  résultat + « Entrer dans le jeu »).
+- Tests : `ui-branch-test.js` **21/21**, `ui-registration-test.js` **13/13**
+  (dont parent connecté → Inscrire un enfant).

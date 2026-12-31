@@ -72,7 +72,7 @@ const step = (name, ok, extra = "") => {
         document.querySelectorAll("button, a, [role=button]"),
       ).filter((element) => element.offsetParent !== null);
       const element = nodes.find((node) =>
-        (node.innerText || "").trim().includes(needle),
+        (node.innerText || "").trim().toLowerCase().includes(needle.toLowerCase()),
       );
       if (!element) return false;
       element.scrollIntoView({ block: "center" });
@@ -110,30 +110,18 @@ const step = (name, ok, extra = "") => {
     step("Écran de bienvenue affiché", await waitText("Créer un compte"));
     await shot("01-bienvenue");
 
+    // Plus de choix « Pour moi / Pour mon enfant » à l'entrée : un adulte crée
+    // directement son compte ; l'enfant s'inscrit depuis le compte d'un parent.
     await clickText("Créer un compte");
-    step("Écran de choix d'inscription", await waitText("Choisissez pour qui"));
-    await shot("02-choix-inscription");
-
-    await clickText("Pour mon enfant");
-    const loginForChild = await waitInput("Adresse e-mail");
-    const stillChoice = (await bodyText()).includes("Choisissez pour qui");
+    const adultForm = await waitInput("Prénom");
+    const welcomeText = await bodyText();
     step(
-      "« Pour mon enfant » (non connecté) → écran de connexion",
-      loginForChild && !stillChoice,
+      "« Créer un compte » → directement le formulaire adulte (pas de choix enfant)",
+      adultForm &&
+        !welcomeText.includes("Pour mon enfant") &&
+        !welcomeText.includes("Choisissez pour qui"),
     );
-    await shot("03-connexion-intention-enfant");
-
-    // Retour depuis la connexion → écran de bienvenue → choix → « Pour moi »
-    await page.evaluate(() => {
-      const button = document.querySelector('button[aria-label="Retour"]');
-      if (button) button.click();
-    });
-    await sleep(700);
-    step("Retour depuis la connexion → écran de bienvenue", await waitText("Bienvenue", 6000));
-    await clickText("Créer un compte");
-    await waitText("Choisissez pour qui", 6000);
-    await clickText("Pour moi");
-    step("« Pour moi » → formulaire adulte", await waitInput("Prénom"));
+    await shot("02-formulaire-adulte");
 
     await typeInto("Prénom", firstName);
     await typeInto("Nom", lastName);
@@ -144,44 +132,34 @@ const step = (name, ok, extra = "") => {
       const checkbox = document.querySelector('input[type="checkbox"]');
       if (checkbox) checkbox.click();
     });
-    await shot("04-formulaire-adulte");
-
-    const beforeSubmit = await bodyText();
-    if (beforeSubmit.includes("J'accepte les")) {
-      // déjà coché si le site coche par défaut
-    }
     await clickText("Créer le compte");
 
-    const quiz = await waitText("Commencer le quiz", 30000);
-    step("Compte créé → écran de choix du parcours", quiz, quiz ? "" : (await bodyText()).slice(0, 160).replace(/\n/g, " | "));
-    await shot("05-choix-parcours");
+    // Une seule question au départ, aucun écran d'introduction, aucun texte
+    // n'annonçant d'autres étapes.
+    const q1 = await waitText("En qui crois-tu", 30000);
+    step(
+      "Compte créé → directement la question unique",
+      q1,
+      q1 ? "" : (await bodyText()).slice(0, 160).replace(/\n/g, " | "),
+    );
+    const q1Text = await bodyText();
+    step(
+      "Aucun texte n'annonce d'autres étapes (quiz / questionnaire / étape)",
+      !/quiz|questionnaire|tape|commencer le/i.test(q1Text),
+      "",
+    );
+    await shot("03-question-unique");
 
-    if (quiz) {
-      await clickText("Commencer le quiz");
-      await sleep(500);
-      const choiceText = await page.evaluate(() => {
-        const buttons = Array.from(document.querySelectorAll("button")).filter(
-          (button) =>
-            button.offsetParent !== null &&
-            !button.getAttribute("aria-label"),
-        );
-        const option = buttons.find((button) => {
-          const label = (button.innerText || "").trim();
-          return label.length > 0 && !label.startsWith("Commencer");
-        });
-        if (!option) return null;
-        const label = option.innerText.trim();
-        option.click();
-        return label;
-      });
-      step("Question 1 répondue", !!choiceText, choiceText ? choiceText.split("\n")[0].slice(0, 30) : "");
-      await sleep(700);
+    if (q1) {
+      // Jésus-Christ → les deux autres étapes apparaissent ; Oui + Repentance → Zoé.
+      await clickText("En Jésus-Christ");
+      step("Jésus-Christ → question 2", await waitText("Crois-tu que Jésus est le chemin", 10000));
       await clickText("Oui");
-      await sleep(700);
+      step("« Oui » → question 3", await waitText("La Repentance", 10000));
+      await clickText("La Repentance");
       await clickText("Suivant");
-      const resultShown = await waitText("Entrer dans le jeu", 10000);
-      step("Résultat du parcours affiché", resultShown);
-      await shot("06-resultat-parcours");
+      step("Résultat Zoé affiché", await waitText("Zoé — accompagnement spirituel", 10000));
+      await shot("04-resultat-zoe");
       await clickText("Entrer dans le jeu");
     }
 
@@ -196,9 +174,28 @@ const step = (name, ok, extra = "") => {
       onHome,
       onHome ? "" : (await bodyText()).slice(0, 140).replace(/\n/g, " | "),
     );
-    await shot("07-accueil");
+    await shot("05-accueil");
 
     if (onHome) {
+      // Un parent connecté inscrit un enfant depuis son compte : Groupe → Familles.
+      await clickText("Groupe");
+      step("Page Groupe ouverte", await waitText("Familles", 10000));
+      await clickText("Familles");
+      step("Espace Famille ouvert", await waitText("Inscrire un enfant", 10000));
+      await clickText("Inscrire un enfant");
+      const familyForm = await waitText("Nouveau compte enfant", 12000);
+      step("Un parent connecté peut inscrire un enfant depuis son compte", familyForm);
+      await shot("06-inscrire-enfant");
+
+      // Retour jusqu'à l'accueil puis déconnexion.
+      for (let i = 0; i < 6; i += 1) {
+        if (await waitText("Tableau de bord", 1200)) break;
+        await page.evaluate(() => {
+          const button = document.querySelector('button[aria-label="Retour"]');
+          if (button) button.click();
+        });
+        await sleep(500);
+      }
       await page.evaluate(() => {
         const button = document.querySelector('button[aria-label="Déconnexion"]');
         if (button) button.click();
@@ -206,38 +203,22 @@ const step = (name, ok, extra = "") => {
       step("Déconnexion → écran de bienvenue", await waitText("Bienvenue", 15000));
     }
 
-    // Parcours enfant avec intention : inscription → connexion → formulaire enfant
-    await clickText("Créer un compte");
-    await waitText("Choisissez pour qui");
-    await clickText("Pour mon enfant");
-    const loginShown = await waitInput("Adresse e-mail");
-    step("« Pour mon enfant » → connexion", loginShown);
-    if (loginShown) {
-      await typeInto("Adresse e-mail", email);
-      await typeInto("Mot de passe", password);
-      await clickText("Se connecter");
-      const familyForm = await waitText("Nouveau compte enfant", 25000);
-      step(
-        "Après connexion → formulaire « Inscrire un enfant »",
-        familyForm,
-        familyForm ? "" : (await bodyText()).slice(0, 160).replace(/\n/g, " | "),
-      );
-      await shot("08-formulaire-enfant");
-
-      if (familyForm) {
-        // Déjà connecté : retour au choix puis « Pour mon enfant » → même formulaire
-        await page.evaluate(() => {
-          const button = document.querySelector('button[aria-label="Retour"]');
-          if (button) button.click();
-        });
-        await sleep(700);
-        if (await waitText("Choisissez pour qui", 5000)) {
-          await clickText("Pour mon enfant");
-          const backToFamily = await waitText("Nouveau compte enfant", 8000);
-          step("Déjà connecté : « Pour mon enfant » → formulaire enfant", backToFamily);
-        }
-      }
-    }
+    // Lien « Créer un compte » depuis la page de connexion → formulaire adulte.
+    await page.evaluate(() => {
+      const nodes = Array.from(document.querySelectorAll("button"));
+      const el = nodes.find((n) => (n.innerText || "").includes("J'ai déjà un compte"));
+      if (el) el.click();
+    });
+    await waitText("Se connecter", 10000);
+    await page.evaluate(() => {
+      const nodes = Array.from(document.querySelectorAll("button"));
+      const el = nodes.find((n) => (n.innerText || "").includes("Créer un compte"));
+      if (el) el.click();
+    });
+    step(
+      "Depuis la connexion, « Créer un compte » → formulaire adulte directement",
+      (await waitInput("Prénom", 10000)) && !(await bodyText()).includes("Pour mon enfant"),
+    );
   } catch (error) {
     step("Parcours interrompu", false, error.message);
     await shot("99-erreur");

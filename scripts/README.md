@@ -51,11 +51,13 @@ npm install --no-save puppeteer-core
 node scripts/ui-registration-test.js          # FOL_URL, CHROME_PATH, FOL_SHOTS en variables d'env
 ```
 
-Pilote un vrai Chrome (sans interface) sur le build local : bienvenue → choix
-d'inscription → « Pour mon enfant » → connexion → « Pour moi » → formulaire
-adulte → quiz d'orientation → accueil → déconnexion → « Pour mon enfant » →
-connexion → formulaire enfant. Crée un compte de test, puis le supprime
-(documents + compte Auth).
+Pilote un vrai Chrome (sans interface) sur le build local : bienvenue →
+« Créer un compte » → formulaire adulte directement (plus de choix enfant à
+l'entrée) → question unique d'orientation (aucun texte n'annonce d'autres
+étapes) → Jésus-Christ → Oui → Repentance → résultat Zoé → accueil → Groupe →
+Familles → « Inscrire un enfant » (parent connecté) → déconnexion → connexion →
+« Créer un compte » → formulaire adulte. Crée un compte de test, puis le
+supprime (documents + compte Auth).
 
 ## Tester le chat dans deux navigateurs
 
@@ -113,6 +115,8 @@ groupe), affichage du message cité.
 node scripts/ui-branch-test.js
 ```
 
-« En rien » → Bio direct (une seule étape, Q2/Q3 jamais posées) ; « En
-Jésus-Christ » → Q2 puis Q3 apparaissent (barre 3 étapes), Repentance → Zoé,
-Baptême seul → Bio ; et dans Social > pays : Événements / Actualités.
+« En rien » → compte Bio créé directement (accueil immédiat, pas d'écran de
+résultat, Q2/Q3 jamais posées, profil `bio` vérifié en REST) ; « En
+Jésus-Christ » → Q2 puis Q3 apparaissent (aucune barre d'étapes, aucun texte
+n'annonçant la suite), Repentance → Zoé, Baptême seul → Bio (profils vérifiés) ;
+et dans Social > pays : Événements / Actualités.

@@ -118,9 +118,6 @@
     },
     "bioZoe": {
         "title": "Orientation Assessment",
-        "subtitle": "To ensure a spiritual and physical well-being accompaniment adapted to your path, we invite you to answer a short orientation questionnaire.",
-        "confidential": "Your answers are strictly confidential. They will help prepare the spiritual, theological, and physical integration best suited to your aspirations and faith sensitivity.",
-        "start": "Start the quiz",
         "q1": {
             "title": "Who do you believe in?",
             "subtitle": "Please select the option that represents the foundation of your current beliefs:",
@@ -135,7 +132,7 @@
         },
         "q2": {
             "title": "Do you believe that Jesus is the way, the truth, and the life, and that no one comes to the Father except through him?",
-            "subtitle": "This question examines the centrality of your Christian faith:",
+            "subtitle": "The centrality of your Christian faith:",
             "yes": "Yes",
             "no": "No"
         },
@@ -148,7 +145,7 @@
         },
         "result": {
             "title": "Orientation Profile Established 🗝️",
-            "subtitle": "Your answers have been successfully recorded and sealed. Our integration engine has confidentially configured your future growth and training space.",
+            "subtitle": "Your orientation profile has been successfully recorded. Our integration engine has confidentially configured your growth and training space.",
             "button": "Enter the Game"
         }
     },

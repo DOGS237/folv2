@@ -18,7 +18,6 @@ import {
 import { Splash } from "./screens/Splash";
 import { AuthSelect } from "./screens/AuthSelect";
 import { Login } from "./screens/Login";
-import { RegisterSelect } from "./screens/RegisterSelect";
 import { AdultRegister } from "./screens/AdultRegister";
 import { BioZoeSelect } from "./screens/BioZoeSelect";
 import { Home } from "./screens/Home";
@@ -69,7 +68,6 @@ const PROTECTED: Screen[] = [
  * contrôle « compte fantôme » ne doit pas fermer la session pendant ce temps.
  */
 const SIGNUP_SCREENS: Screen[] = [
-  "registerSelect",
   "adultRegister",
   "bioZoeSelect",
   "familyRegister",
@@ -109,8 +107,6 @@ function ScreenHost({
       return <AuthSelect />;
     case "login":
       return <Login />;
-    case "registerSelect":
-      return <RegisterSelect />;
     case "adultRegister":
       return <AdultRegister />;
     case "bioZoeSelect":

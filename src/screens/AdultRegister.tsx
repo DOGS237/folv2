@@ -107,7 +107,7 @@ export function AdultRegister() {
       <div className="w-full max-w-lg mx-auto px-6 py-8 sm:px-10 sm:py-12">
         <button
           type="button"
-          onClick={() => replace("registerSelect")}
+          onClick={() => replace("authSelect")}
           className="text-slate-400 hover:text-slate-900 transition-colors"
           aria-label={t("common.back", "Retour")}
         >

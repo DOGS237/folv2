@@ -1,7 +1,8 @@
 /**
- * Test d'interface : orientation à l'inscription (une seule étape au départ,
- * les deux autres seulement si Jésus-Christ est choisi) + renommage Social
- * (Art -> Événements, Sports -> Actualités).
+ * Test d'interface : orientation à l'inscription (une seule question au départ,
+ * les deux autres seulement si Jésus-Christ est choisi ; « En rien » crée
+ * directement le compte Bio ; aucun texte n'annonce d'autres étapes) + renommage
+ * Social (Art -> Événements, Sports -> Actualités).
  */
 const fs = require("fs");
 const path = require("path");
@@ -102,9 +103,10 @@ function helpers(page) {
     await page.goto(URL, { waitUntil: "domcontentloaded" });
     await waitText("Créer un compte", 20000);
     await clickText("Créer un compte");
-    await waitText("Choisissez pour qui", 10000);
-    await clickText("Pour moi");
     await waitInput("Prénom", 12000);
+    account.signupDirect =
+      !(await text()).includes("Pour mon enfant") &&
+      !(await text()).includes("Choisissez pour qui");
     await typeInto("Prénom", account.first);
     await typeInto("Nom", account.last);
     await typeInto("Adresse e-mail", account.email);
@@ -115,9 +117,7 @@ function helpers(page) {
       if (cb && !cb.checked) cb.click();
     });
     await clickText("Créer le compte");
-    await waitText("Commencer le quiz", 15000);
-    await clickText("Commencer le quiz");
-    await waitText("En qui crois-tu", 10000);
+    await waitText("En qui crois-tu", 20000);
   };
   const enterGame = async () => {
     await clickText("Entrer dans le jeu");
@@ -129,6 +129,29 @@ function helpers(page) {
     return false;
   };
   return { text, waitText, clickText, typeInto, waitInput, barCount, signup, enterGame };
+}
+
+/** Relit le parcours enregistré sur le profil (REST) pour vérifier le compte créé. */
+async function profilePathway(account) {
+  const r = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: account.email, password: PASSWORD, returnSecureToken: true }),
+    },
+  );
+  if (!r.ok) return null;
+  const j = await r.json();
+  const d = await fetch(`${FS}/users/${j.localId}`, {
+    headers: { Authorization: `Bearer ${j.idToken}` },
+  });
+  if (!d.ok) return null;
+  const body = await d.json();
+  return {
+    user_mode: body?.fields?.user_mode?.stringValue ?? null,
+    selected_pathway: body?.fields?.selected_pathway?.stringValue ?? null,
+  };
 }
 
 (async () => {
@@ -146,14 +169,26 @@ function helpers(page) {
     page1.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 140)));
     const h1 = helpers(page1);
     await h1.signup(ACCOUNTS[0]);
+    step("Inscription : « Créer un compte » mène directement au formulaire adulte", ACCOUNTS[0].signupDirect === true);
     step("Q1 : « En Jésus-Christ » proposé", (await h1.text()).includes("En Jésus-Christ"));
     step("Q1 : une seule étape affichée (pas de barre 3 étapes)", (await h1.barCount()) === 0, `barres=${await h1.barCount()}`);
+    step("Q1 : aucun texte n'annonce d'autres étapes", !/quiz|questionnaire|étape|etape|commencer le/i.test(await h1.text()));
     await page1.screenshot({ path: path.join(SHOTS, "quiz-01-q1.png") });
     await h1.clickText("En rien");
-    step("Choix « En rien » : orientation Bio directe", await h1.waitText("Bio — accompagnement bien-être", 8000));
+    const bioHome = await (async () => {
+      for (let i = 0; i < 80; i += 1) {
+        const home = await page1.evaluate(() => !!document.querySelector('button[aria-label="Déconnexion"]'));
+        if (home) return true;
+        await sleep(250);
+      }
+      return false;
+    })();
+    step("Choix « En rien » : accueil atteint directement (compte Bio créé)", bioHome);
+    step("Choix « En rien » : pas d'écran de résultat intermédiaire", !(await h1.text()).includes("Entrer dans le jeu"));
     step("Choix « En rien » : Q2/Q3 jamais posées", !(await h1.text()).includes("Crois-tu que Jésus est le chemin"));
+    const bioProfile = await profilePathway(ACCOUNTS[0]);
+    step("Profil enregistré en Bio (user_mode + selected_pathway)", bioProfile?.user_mode === "bio" && bioProfile?.selected_pathway === "bio", JSON.stringify(bioProfile));
     await page1.screenshot({ path: path.join(SHOTS, "quiz-02-bio-direct.png") });
-    step("« Entrer dans le jeu » mène à l'accueil", await h1.enterGame());
 
     /* ── 1b. Social : Art -> Événements, Sports -> Actualités ──────────── */
     await h1.clickText("Social");
@@ -175,7 +210,7 @@ function helpers(page) {
     step("Jésus-Christ : Q1 sans barre avant le choix", (await h2.barCount()) === 0);
     await h2.clickText("En Jésus-Christ");
     step("Jésus-Christ : Q2 apparaît", await h2.waitText("Crois-tu que Jésus est le chemin", 10000));
-    step("Jésus-Christ : la barre passe à 3 étapes", (await h2.barCount()) === 3, `barres=${await h2.barCount()}`);
+    step("Jésus-Christ : aucune barre d'étapes (rien ne révèle la suite)", (await h2.barCount()) === 0, `barres=${await h2.barCount()}`);
     await page2.screenshot({ path: path.join(SHOTS, "quiz-04-q2.png") });
     await h2.clickText("Oui");
     step("« Oui » : Q3 (Actes 2:38) apparaît", await h2.waitText("La Repentance", 10000));
@@ -185,6 +220,8 @@ function helpers(page) {
     step("Jésus + Oui + Repentance → Zoé", await h2.waitText("Zoé — accompagnement spirituel", 8000));
     await page2.screenshot({ path: path.join(SHOTS, "quiz-06-zoe.png") });
     step("Zoé : « Entrer dans le jeu » mène à l'accueil", await h2.enterGame());
+    const zoeProfile = await profilePathway(ACCOUNTS[1]);
+    step("Profil enregistré en Zoé (user_mode + selected_pathway)", zoeProfile?.user_mode === "zoe" && zoeProfile?.selected_pathway === "zoe", JSON.stringify(zoeProfile));
 
     /* ── 3. Jésus + Oui + Baptême seulement → Bio (règle d'origine) ────── */
     const ctx3 = await browser.createBrowserContext();
@@ -200,6 +237,8 @@ function helpers(page) {
     await h3.clickText("Suivant");
     step("Jésus + Oui + Baptême sans Repentance → Bio", await h3.waitText("Bio — accompagnement bien-être", 8000));
     step("Bio : « Entrer dans le jeu » mène à l'accueil", await h3.enterGame());
+    const baptProfile = await profilePathway(ACCOUNTS[2]);
+    step("Profil enregistré en Bio (sans Repentance)", baptProfile?.user_mode === "bio" && baptProfile?.selected_pathway === "bio", JSON.stringify(baptProfile));
   } catch (error) {
     step("Parcours interrompu", false, error.message);
   }

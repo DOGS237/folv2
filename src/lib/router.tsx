@@ -19,7 +19,6 @@ import {
 export type Screen =
   | "splash"
   | "authSelect"
-  | "registerSelect"
   | "login"
   | "adultRegister"
   | "bioZoeSelect"

@@ -55,7 +55,7 @@ export function AuthSelect() {
           <Button
             size="lg"
             className="w-full text-lg"
-            onClick={() => navigate("registerSelect")}
+            onClick={() => navigate("adultRegister")}
           >
             {t("auth.createAccount", "Créer un compte")}
           </Button>

@@ -15,10 +15,6 @@ import {
 import { auth } from "../lib/firebase";
 import { signInWithGoogleUniversal, describeGoogleAuthError } from "../lib/googleAuth";
 import { FirebaseDomainErrorModal } from "../components/FirebaseDomainErrorModal";
-import {
-  clearChildRegistrationIntent,
-  consumeChildRegistrationIntent,
-} from "../lib/pendingIntent";
 
 /**
  * Connexion : e-mail / mot de passe ou Google.
@@ -40,13 +36,9 @@ export function Login() {
   const [showDomainModal, setShowDomainModal] = useState(false);
 
   const goAfterLogin = async () => {
-    // Intention « créer un compte pour mon enfant » : on ouvre directement le
-    // formulaire enfant après la connexion (et on consomme l'intention).
-    const wantsChildRegistration = consumeChildRegistrationIntent();
-
     // L'accueil choisit ses entrées selon le parcours du profil (y compris
     // pour un compte enfant). Aucun état n'est recopié en stockage local.
-    replace(wantsChildRegistration ? "familyRegister" : "home");
+    replace("home");
   };
 
   const handleEmailSignIn = async (event: React.FormEvent) => {
@@ -213,10 +205,7 @@ export function Login() {
           {t("login.noAccountYet", "Vous n'avez pas encore de compte ?")}{" "}
           <button
             type="button"
-            onClick={() => {
-              clearChildRegistrationIntent();
-              navigate("registerSelect");
-            }}
+            onClick={() => navigate("adultRegister")}
             className="text-gold-500 hover:text-gold-600 font-semibold transition-colors"
           >
             {t("login.createAccount", "Créer un compte")}

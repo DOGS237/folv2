@@ -118,9 +118,6 @@
     },
     "bioZoe": {
         "title": "Évaluation d’Orientation",
-        "subtitle": "Pour assurer un accompagnement spirituel et de bien-être physique adapté à votre cheminement, nous vous invitons à répondre à un court questionnaire d'orientation.",
-        "confidential": "Vos réponses sont strictement confidentielles. Elles permettront de préparer l’intégration spirituelle, théologique et physique la plus adaptée à vos aspirations et à votre sensibilité de foi.",
-        "start": "Commencer le quiz",
         "q1": {
             "title": "En qui crois-tu ?",
             "subtitle": "Veuillez sélectionner l'option qui représente le fondement de vos croyances actuelles :",
@@ -135,7 +132,7 @@
         },
         "q2": {
             "title": "Crois-tu que Jésus est le chemin, la vérité et la vie et que nul ne vient au Père que par lui ?",
-            "subtitle": "Cette question étudie la centralité de votre foi chrétienne :",
+            "subtitle": "La centralité de votre foi chrétienne :",
             "yes": "Oui",
             "no": "Non"
         },
@@ -148,7 +145,7 @@
         },
         "result": {
             "title": "Profil d'Orientation Établi 🗝️",
-            "subtitle": "Vos réponses ont été enregistrées et scellées avec succès. Notre moteur d'intégration a configuré de manière confidentielle votre futur espace de croissance et de formation.",
+            "subtitle": "Votre profil d'orientation a été enregistré avec succès. Notre moteur d'intégration a configuré de manière confidentielle votre espace de croissance et de formation.",
             "button": "Entrer dans le jeu"
         }
     },
