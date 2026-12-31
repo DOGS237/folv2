@@ -676,16 +676,19 @@ scripts réappliqués (`e4a4e93`).
 groupe : badge 1 après message du parent, réponse citée dans le salon), 0 erreur
 console. Script : `scripts/ui-notify-reply-test.js`.
 
-### Application Android / Google Play — 1.0.7 (versionCode 8)
+### Application Android / Google Play — 1.0.8 (versionCode 9)
 
 - Le build web FOLV2 (menus d'origine, famille, chat privé/groupe, réponses
-  citées, badges de non-lus, comptes enfant 12+) est embarqué dans le conteneur
-  Capacitor `com.fountainoflife.app` du dossier `fountain-of-life-android`.
-- Version préparée : **1.0.7 / 8** (précédente : 1.0.6 / 7).
+  citées, badges de non-lus, comptes enfant 12+, nouveaux questionnaires
+  Bio/Zoé) est embarqué dans le conteneur Capacitor
+  `com.fountainoflife.app` du dossier `fountain-of-life-android`.
+- Version préparée : **1.0.8 / 9** — versionCode **9** exigé par l'utilisateur
+  (le 8 étant déjà utilisé par le build 1.0.7). Précédentes : 1.0.7 / 8,
+  1.0.6 / 7.
 - AAB et APK signés avec le keystore `folapp.jks` (alias `folapp`, certificat
   CN=Djeya Doramain, SHA-1 `63:96:C7:…` identique au v7 publié).
 - Livraison : `C:\Users\UsEr\Documents\Harness\FOLV2-android-release\`
-  (`Fountain-of-Life-1.0.7-v8.aab`, `Fountain-of-Life-1.0.7-v8.apk`,
+  (`Fountain-of-Life-1.0.8-v9.aab`, `Fountain-of-Life-1.0.8-v9.apk`,
   `NOTES-DE-VERSION.md`, `README.md`).
 - Procédure et vérifications : `docs/ANDROID.md`.
 
