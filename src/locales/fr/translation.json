@@ -127,7 +127,7 @@
             "options": {
                 "ancestors": "Aux ancêtres",
                 "allah": "En Allah",
-                "jesus": "En Jésus",
+                "jesus": "En Jésus-Christ",
                 "goddess": "Aux déesses",
                 "other": "Autres divinités",
                 "nothing": "En rien"
@@ -1600,8 +1600,8 @@
         "members": "Membres",
         "photos": "Photos",
         "videos": "Vidéos",
-        "art": "Art",
-        "sports": "Sports",
+        "events": "Événements",
+        "news": "Actualités",
         "trainings": "Formations",
         "support": "Soutenir"
     },

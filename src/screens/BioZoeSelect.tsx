@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Check, Loader2, Sparkles } from "lucide-react";
@@ -29,13 +29,19 @@ const FOUNDATIONS: Foundation[] = [
 const ACTS238: Acts238[] = ["repentance", "baptism", "spirit"];
 
 /**
- * Choix du parcours (Bio ou Zoé).
+ * Orientation à l'inscription : Bio (bien-être) ou Zoé (accompagnement
+ * spirituel).
  *
- * ⚠️ Barème volontairement simple et transparent — à ajuster si besoin :
- *    · fondement de la foi : Jésus +2, autre croyance +1, rien 0 ;
- *    · Jésus comme chemin, vérité et vie : oui +2 ;
- *    · expérience d'Actes 2:38 : +1 par élément coché.
- *    Score ≥ 4 → parcours Zoé (accompagnement spirituel), sinon Bio.
+ * Au départ, UNE SEULE étape : « En qui crois-tu ? » (q1). Les deux autres
+ * étapes — Jésus comme chemin, vérité et vie (q2), puis Actes 2:38 (q3) — ne
+ * sont posées qu'à ceux qui ont choisi Jésus-Christ. Objectif : ne pas imposer
+ * un vocabulaire chrétien à tous (éviter les préjugés sur l'application) et
+ * bien orienter ceux qui sont véritablement Zoé vers leur plate-forme.
+ *
+ * Règles (celles de l'application d'origine) :
+ *   · q1 ≠ Jésus-Christ → Bio directement (q2 et q3 ne s'affichent pas) ;
+ *   · q2 = Non → Bio ;
+ *   · q3 : Repentance cochée → Zoé, sinon Bio.
  */
 export function BioZoeSelect() {
   const { t } = useTranslation();
@@ -46,19 +52,9 @@ export function BioZoeSelect() {
   const [foundation, setFoundation] = useState<Foundation | null>(null);
   const [jesusIsWay, setJesusIsWay] = useState<boolean | null>(null);
   const [acts238, setActs238] = useState<Acts238[]>([]);
+  const [suggestedPathway, setSuggestedPathway] = useState<"bio" | "zoe">("bio");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const score = useMemo(() => {
-    let total = 0;
-    if (foundation === "jesus") total += 2;
-    else if (foundation) total += 1;
-    if (jesusIsWay) total += 2;
-    total += acts238.length;
-    return total;
-  }, [foundation, jesusIsWay, acts238]);
-
-  const suggestedPathway = score >= 4 ? "zoe" : "bio";
 
   const toggleActs238 = (item: Acts238) => {
     setActs238((current) =>
@@ -99,7 +95,9 @@ export function BioZoeSelect() {
     }
   };
 
-  const progressIndex = step === "q1" ? 1 : step === "q2" ? 2 : step === "q3" ? 3 : 0;
+  // La barre à 3 étapes n'apparaît qu'une fois Jésus-Christ choisi : au départ
+  // il n'y a qu'une seule étape (q1), donc pas de barre.
+  const progressIndex = step === "q1" ? 0 : step === "q2" ? 2 : step === "q3" ? 3 : 0;
 
   return (
     <motion.div
@@ -180,7 +178,14 @@ export function BioZoeSelect() {
                 selected={foundation === item}
                 onClick={() => {
                   setFoundation(item);
-                  setStep("q2");
+                  if (item === "jesus") {
+                    // Jésus-Christ choisi : les deux autres étapes apparaissent.
+                    setStep("q2");
+                  } else {
+                    // Une seule étape suffit : orientation directe vers Bio.
+                    setSuggestedPathway("bio");
+                    setStep("result");
+                  }
                 }}
               />
             ))}
@@ -206,7 +211,8 @@ export function BioZoeSelect() {
               selected={jesusIsWay === false}
               onClick={() => {
                 setJesusIsWay(false);
-                setStep("q3");
+                setSuggestedPathway("bio");
+                setStep("result");
               }}
             />
           </div>
@@ -229,7 +235,12 @@ export function BioZoeSelect() {
             <Button
               size="lg"
               className="w-full h-14 text-lg mt-4"
-              onClick={() => setStep("result")}
+              onClick={() => {
+                // Même règle que l'application d'origine : la repentance
+                // (Actes 2:38) est le signe du parcours Zoé ; sinon Bio.
+                setSuggestedPathway(acts238.includes("repentance") ? "zoe" : "bio");
+                setStep("result");
+              }}
             >
               {t("common.next", "Suivant")}
             </Button>

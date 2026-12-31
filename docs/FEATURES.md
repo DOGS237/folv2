@@ -688,3 +688,19 @@ console. Script : `scripts/ui-notify-reply-test.js`.
   (`Fountain-of-Life-1.0.7-v8.aab`, `Fountain-of-Life-1.0.7-v8.apk`,
   `NOTES-DE-VERSION.md`, `README.md`).
 - Procédure et vérifications : `docs/ANDROID.md`.
+
+### Orientation à l'inscription (une seule étape au départ) + Social renommé
+
+- **Quiz d'orientation** : au départ, une seule étape — « En qui crois-tu ? »
+  (option renommée **« En Jésus-Christ »**), sans barre de progression à 3
+  étapes. Les deux autres étapes (Jésus chemin/vérité/vie, Actes 2:38)
+  n'apparaissent **que si Jésus-Christ est choisi** : `En rien` (ou toute autre
+  réponse) → résultat **Bio** immédiat, Q2/Q3 jamais posées.
+- Règles d'orientation reprises de l'application d'origine : Jésus-Christ +
+  « Oui » + **Repentance** → **Zoé** ; sinon **Bio** (Jésus + Oui + Baptême seul
+  → Bio).
+- Barre à 3 étapes : absente sur Q1, présente à partir de Q2 (2/3 puis 3/3).
+- **Social > fiche pays** : **Art → Événements** (icône calendrier) et
+  **Sports → Actualités** (icône journal), traductions fr/en à jour
+  (`countryDetail.events`, `countryDetail.news`).
+- Test d'interface : **16/16** (`scripts/ui-branch-test.js`), 0 erreur console.

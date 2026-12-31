@@ -106,3 +106,13 @@ node scripts/ui-notify-reply-test.js
 Deux adultes + un parent et son enfant : badge de non-lus sur l'icône de chat
 (privé et groupe), sélection d'un message pour répondre (en privé et dans le
 groupe), affichage du message cité.
+
+## Tester l'orientation à l'inscription et le renommage Social
+
+```bash
+node scripts/ui-branch-test.js
+```
+
+« En rien » → Bio direct (une seule étape, Q2/Q3 jamais posées) ; « En
+Jésus-Christ » → Q2 puis Q3 apparaissent (barre 3 étapes), Repentance → Zoé,
+Baptême seul → Bio ; et dans Social > pays : Événements / Actualités.

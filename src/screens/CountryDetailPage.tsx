@@ -2,10 +2,10 @@ import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
+  CalendarDays,
   Image as ImageIcon,
   MapPin,
-  Palette,
-  Trophy,
+  Newspaper,
   Users,
   Video,
   GraduationCap,
@@ -17,8 +17,18 @@ const SECTIONS = [
   { id: "members", icon: Users, labelKey: "countryDetail.members", fallback: "Membres" },
   { id: "photos", icon: ImageIcon, labelKey: "countryDetail.photos", fallback: "Photos" },
   { id: "videos", icon: Video, labelKey: "countryDetail.videos", fallback: "Vidéos" },
-  { id: "art", icon: Palette, labelKey: "countryDetail.art", fallback: "Art" },
-  { id: "sports", icon: Trophy, labelKey: "countryDetail.sports", fallback: "Sports" },
+  {
+    id: "events",
+    icon: CalendarDays,
+    labelKey: "countryDetail.events",
+    fallback: "Événements",
+  },
+  {
+    id: "news",
+    icon: Newspaper,
+    labelKey: "countryDetail.news",
+    fallback: "Actualités",
+  },
   {
     id: "trainings",
     icon: GraduationCap,
