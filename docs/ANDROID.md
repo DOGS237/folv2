@@ -10,7 +10,7 @@ avec le keystore et `android/keystore.properties` — **jamais versionnés**).
 | versionName | versionCode | Contenu |
 |---|---|---|
 | 1.0.6 | 7 | Ancienne application (dernier build avant reconstruction FOLV2) |
-| **1.0.7** | **8** | **FOLV2** : menus d'origine, famille/enfants 12+, chat privé + groupe, réponse citée, badges de non-lus, connexion Google native |
+| **1.0.7** | **8** | **FOLV2** : menus d'origine, famille/enfants 12+, chat privé + groupe, réponse citée, badges de non-lus, orientation en une étape au départ (Jésus-Christ → 2 autres étapes), Social (Événements / Actualités), connexion Google native |
 
 ## Produire une nouvelle version
 
