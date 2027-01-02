@@ -11,7 +11,7 @@ avec le keystore et `android/keystore.properties` — **jamais versionnés**).
 |---|---|---|
 | 1.0.6 | 7 | Ancienne application (dernier build avant reconstruction FOLV2) |
 | 1.0.7 | 8 | **FOLV2** : menus d'origine, famille/enfants 12+ (inscription enfant uniquement depuis le compte d'un parent), chat privé + groupe, réponse citée, badges de non-lus, inscription allégée (une seule question au départ, Bio direct si la réponse n'est pas Jésus-Christ, sinon poursuite vers Zoé/Bio), nouveaux questionnaires Bio/Zoé (200 questions, 4 réponses, score 0–15 par tour), Social (Événements / Actualités), connexion Google native — *version remplacée par 1.0.8 / 9* |
-| **1.0.8** | **9** | Même contenu que 1.0.7 (FOLV2 + nouveaux questionnaires Bio/Zoé, build web `index-DEj-lR2i.js`), avec **versionCode 9** (le 8 étant déjà pris dans Play Console) |
+| **1.0.8** | **9** | Même contenu que 1.0.7 (FOLV2 + nouveaux questionnaires Bio/Zoé), plus les **accusés de lecture « Lu »** (privé et groupe), build web `index-BtdDwcI3.js`, avec **versionCode 9** (le 8 étant déjà pris dans Play Console) |
 
 ## Produire une nouvelle version
 
