@@ -194,8 +194,12 @@ export async function sendFamilyMessage(params: {
 }
 
 /**
- * Marque un salon familial comme lu jusqu'à `iso` (profil de l'utilisateur).
- * Sert au badge de non-lus ; l'écriture du profil est autorisée par les règles.
+ * Marque un salon familial comme lu jusqu'à `iso`.
+ *
+ *  · `users/{uid}.family_read_marks` : lu par MOI (badge de non-lus) ;
+ *  · `presence/{uid}.family_read_marks` : même marque, mais lisible par les
+ *    autres membres (les règles autorisent la lecture de `presence` à tout
+ *    compte connecté, y compris les enfants) → accusé « Lu » / « Lu par … ».
  */
 export async function markFamilyRoomRead(
   uid: string,
@@ -205,4 +209,38 @@ export async function markFamilyRoomRead(
   await updateDoc(doc(db, "users", uid), {
     [`family_read_marks.${roomId}`]: iso,
   });
+  await setDoc(
+    doc(db, "presence", uid),
+    { family_read_marks: { [roomId]: iso } },
+    { merge: true },
+  );
+}
+
+/**
+ * Écoute les marques de lecture des membres d'un salon (via `presence`).
+ * Renvoie `{ [memberUid]: ISO }` — l'heure jusqu'à laquelle chaque membre a lu.
+ */
+export function subscribeToFamilyReads(
+  roomId: string,
+  memberUids: string[],
+  callback: (reads: Record<string, string>) => void,
+  onError?: (error: unknown) => void,
+): Unsubscribe {
+  const reads: Record<string, string> = {};
+  const unsubscribeAll = memberUids.map((memberUid) =>
+    onSnapshot(
+      doc(db, "presence", memberUid),
+      (snapshot) => {
+        const raw = snapshot.exists()
+          ? (snapshot.data()?.family_read_marks as Record<string, unknown> | undefined)
+          : undefined;
+        const value = raw?.[roomId];
+        if (typeof value === "string" && value) reads[memberUid] = value;
+        else delete reads[memberUid];
+        callback({ ...reads });
+      },
+      (error) => onError?.(error),
+    ),
+  );
+  return () => unsubscribeAll.forEach((unsubscribe) => unsubscribe());
 }

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   Check,
+  CheckCheck,
   Copy,
   Link2,
   Loader2,
@@ -23,6 +24,7 @@ import {
   markFamilyRoomRead,
   sendFamilyMessage,
   subscribeToFamilyMessages,
+  subscribeToFamilyReads,
   subscribeToFamilyRooms,
   type FamilyChatMessage,
   type FamilyRoomSummary,
@@ -60,6 +62,12 @@ function formatTime(timestamp: unknown): string {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+/** Horodatage Firestore → millisecondes (0 si absent). */
+function toMillis(timestamp: unknown): number {
+  const value = timestamp as { toMillis?: () => number } | null | undefined;
+  return typeof value?.toMillis === "function" ? value.toMillis() : 0;
 }
 
 /**
@@ -103,6 +111,33 @@ export function FamilyChatPage() {
   // Un compte enfant ne peut pas adhérer par code (les règles le refusent) :
   // on ne lui montre pas ce formulaire.
   const isMinor = isMinorProfile(profile);
+
+  // Accusés de lecture du groupe : heure de dernière lecture de chaque membre
+  // (miroir de `family_read_marks` dans `presence/{uid}`, lisible par tous).
+  // On écoute TOUS les membres, y compris soi : la marque « presence » doit
+  // exister même si la marque locale (`users`) est déjà à jour (badge de
+  // non-lus initialisé à l'ouverture de l'accueil).
+  const [reads, setReads] = useState<Record<string, string>>({});
+  const roomMembers = useMemo(
+    () => activeRoom?.members ?? [],
+    [activeRoom?.members],
+  );
+  const otherMembers = useMemo(
+    () => roomMembers.filter((memberUid) => memberUid !== uid),
+    [roomMembers, uid],
+  );
+  useEffect(() => {
+    if (!activeRoom?.id) {
+      setReads({});
+      return;
+    }
+    return subscribeToFamilyReads(
+      activeRoom.id,
+      roomMembers,
+      setReads,
+      (readsError) => console.warn("Écoute des lectures impossible:", readsError),
+    );
+  }, [activeRoom?.id, roomMembers]);
 
   // 1. Préparation du salon, UNIQUEMENT pour un parent qui a inscrit des
   //    enfants. Sans ce test, chaque compte (enfant, adulte invité) créerait un
@@ -162,24 +197,24 @@ export function FamilyChatPage() {
   }, [messages.length, activeRoom?.id]);
 
   // 5. Marque le salon comme lu jusqu'au dernier message : le badge de non-lus
-  //    de l'accueil retombe (marque enregistrée sur le profil).
+  //    de l'accueil retombe et la marque publique (`presence`) alimente
+  //    l'accusé « Lu » / « Lu par … ».
   useEffect(() => {
     if (!uid || !activeRoom?.id || messages.length === 0) return;
     const latestMs = messages.reduce((max, message) => {
-      const value = message.createdAt as
-        | { toMillis?: () => number }
-        | null
-        | undefined;
-      const ms = typeof value?.toMillis === "function" ? value.toMillis() : 0;
+      const ms = toMillis(message.createdAt);
       return Math.max(max, ms);
     }, 0);
     if (latestMs <= 0) return;
     const stored = profile?.family_read_marks?.[activeRoom.id];
-    if (stored && Date.parse(stored) >= latestMs) return;
+    const storedMs = stored ? Date.parse(stored) : 0;
+    const myPresence = reads[uid];
+    const presenceMs = myPresence ? Date.parse(myPresence) : 0;
+    if (storedMs >= latestMs && presenceMs >= latestMs) return;
     void markFamilyRoomRead(uid, activeRoom.id, new Date(latestMs).toISOString()).catch(
       () => undefined,
     );
-  }, [uid, activeRoom?.id, messages, profile?.family_read_marks]);
+  }, [uid, activeRoom?.id, messages, profile?.family_read_marks, reads]);
 
   const handleSend = async () => {
     if (!uid || !activeRoom?.id || !input.trim() || isSending) return;
@@ -463,6 +498,44 @@ export function FamilyChatPage() {
                         >
                           {formatTime(message.createdAt)}
                         </span>
+                        {mine &&
+                          (() => {
+                            const sentMs = toMillis(message.createdAt);
+                            const readBy = otherMembers.filter((memberUid) => {
+                              const iso = reads[memberUid];
+                              return !!iso && sentMs > 0 && Date.parse(iso) >= sentMs;
+                            });
+                            const allRead =
+                              otherMembers.length > 0 &&
+                              readBy.length === otherMembers.length;
+                            const label =
+                              readBy.length === 0
+                                ? t("chat.sent", "Envoyé")
+                                : allRead
+                                  ? t("chat.lu", "Lu")
+                                  : `${t("chat.luBy", "Lu par")} ${readBy
+                                      .map((memberUid) => nameOf(memberUid))
+                                      .slice(0, 2)
+                                      .join(", ")}${readBy.length > 2 ? "…" : ""}`;
+                            return (
+                              <span
+                                aria-label={label}
+                                className={cn(
+                                  "flex items-center gap-0.5 text-[10px] font-semibold",
+                                  allRead ? "text-sky-300" : "text-emerald-100/60",
+                                )}
+                              >
+                                {readBy.length > 0 ? (
+                                  <CheckCheck size={13} />
+                                ) : (
+                                  <Check size={12} />
+                                )}
+                                {readBy.length > 0 && (
+                                  <span>{label}</span>
+                                )}
+                              </span>
+                            );
+                          })()}
                       </div>
                     </div>
                   </div>

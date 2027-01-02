@@ -131,3 +131,14 @@ Crée un adulte BIO et un adulte ZOÉ, ouvre αlpha > PAROLE et Ωmega > COGNITI
 thèmes et sous-dimensions du document, 5 questions × 4 réponses par tour, score
 enregistré (15/15 pour 5 × Oui ; 9/15 pour Oui+Non+Parfois+Pas vraiment+Oui),
 verrou hebdomadaire, tour suivant débloqué, dimension sans questionnaire.
+
+## Tester les accusés de lecture « Lu »
+
+```bash
+node scripts/ui-read-receipts-test.js
+```
+
+Privé (2 adultes dans 2 navigateurs) et groupe familial (parent + enfant) :
+« Envoyé » (simple coche) tant que le destinataire n'a pas ouvert, puis « Lu »
+(double coche bleue) en direct dès la lecture ; `readAt` des deux participants
+vérifié dans la conversation ; « Lu par … » si lecture partielle dans le groupe.

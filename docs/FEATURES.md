@@ -760,3 +760,30 @@ console. Script : `scripts/ui-notify-reply-test.js`.
   questions est affiché en français (libellés de réponses FR/EN), les anciennes
   traductions ne servent plus au quiz.
 - **Test d'interface : 24/24** (`scripts/ui-quiz-test.js`), 0 erreur console.
+
+### Accusés de lecture « Lu » (comme WhatsApp)
+
+- **Privé** : le document `chats/{chatId}` porte un champ `readAt` :
+  `{ [uid]: Timestamp }`, écrit à l'ouverture de la conversation (`openChat`)
+  et à chaque lecture (`markChatAsRead`, quand `unread > 0`). Côté expéditeur,
+  chaque message qui lui appartient affiche une **simple coche** (aria-label
+  « Envoyé ») tant que l'autre n'a pas lu, puis **double coche bleue + « Lu »**
+  dès que `readAt[otherUid]` dépasse l'heure du message — en direct, sans
+  recharger. Les règles `chats update` autorisaient déjà les membres à modifier
+  le document (participants inchangés) : aucune règle à republier.
+- **Groupe familial** : `markFamilyRoomRead` écrit la marque de lecture à la
+  fois sur `users/{uid}.family_read_marks` (badge de non-lus, privé) et en
+  miroir sur `presence/{uid}.family_read_marks` (lisible par tout compte
+  connecté, enfants compris — la règle `presence` le permet déjà). Les membres
+  souscrivent aux `presence` des autres (`subscribeToFamilyReads`) : message
+  envoyé = simple coche ; lu par **tous** les autres membres = double coche
+  bleue + « **Lu** » ; lu par une partie = « **Lu par X** » (2 noms max + …).
+  La marque « presence » est posée même si la marque locale était déjà à jour
+  (initialisation du badge à l'accueil), pour que l'accusé ne reste pas bloqué.
+- Vérifié par `scripts/ui-read-receipts-test.js` : **23/23** (privé : Envoyé →
+  Lu dans les deux sens + `readAt` des 2 participants ; groupe : Envoyé → Lu
+  quand le parent ouvre le salon, puis Lu pour la réponse du parent), 0 erreur
+  console.
+- Nouvelles clés de traduction `chat.lu` / `chat.sent` / `chat.luBy`
+  (FR : Lu/Envoyé/Lu par ; EN : Read/Sent/Read by) — l'ancienne clé
+  `chat.read` valait « Vu » et n'est pas utilisée pour l'accusé.

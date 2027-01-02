@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   Ban,
+  Check,
+  CheckCheck,
   Flag,
   Loader2,
   MessageSquare,
@@ -137,6 +139,19 @@ export function ChatPage() {
 
   const myName = profile?.user_name || t("home.guest", "Voyageur");
   const myPhoto = profile?.user_photo_url ?? null;
+
+  // Accusé de lecture « Lu » : heure de dernière lecture de l'interlocuteur
+  // (`chats/{id}.readAt[otherUid]`), comparée à l'heure de chaque message.
+  const activeChat = active
+    ? chats.find((item) => item.id === active.id) ?? null
+    : null;
+  const otherReadMs = useMemo(() => {
+    if (!active) return 0;
+    const raw = activeChat?.readAt?.[active.otherUid] as
+      | { toMillis?: () => number }
+      | undefined;
+    return typeof raw?.toMillis === "function" ? raw.toMillis() : 0;
+  }, [active, activeChat]);
 
   // Conversations.
   useEffect(() => {
@@ -556,6 +571,33 @@ export function ChatPage() {
                           >
                             {formatTime(message.createdAt)}
                           </span>
+                          {mine &&
+                            (() => {
+                              const sentMs =
+                                (
+                                  message.createdAt as
+                                    | { toMillis?: () => number }
+                                    | null
+                                )?.toMillis?.() ?? 0;
+                              const read =
+                                otherReadMs > 0 && sentMs > 0 && sentMs <= otherReadMs;
+                              return (
+                                <span
+                                  aria-label={
+                                    read
+                                      ? t("chat.lu", "Lu")
+                                      : t("chat.sent", "Envoyé")
+                                  }
+                                  className={cn(
+                                    "flex items-center gap-0.5 text-[10px] font-semibold",
+                                    read ? "text-sky-300" : "text-emerald-100/60",
+                                  )}
+                                >
+                                  {read ? <CheckCheck size={13} /> : <Check size={12} />}
+                                  {read && <span>{t("chat.lu", "Lu")}</span>}
+                                </span>
+                              );
+                            })()}
                         </div>
                       </div>
                     </div>

@@ -44,6 +44,8 @@ export interface ChatListItem {
     | { text: string; senderId: string; at: unknown }
     | null;
   updatedAt: unknown;
+  /** Accusés de lecture : `{ [uid]: Timestamp }` — dernière lecture de chaque participant. */
+  readAt: Record<string, unknown>;
 }
 
 export interface MessageItem {
@@ -87,6 +89,8 @@ export async function openChat(params: {
         [params.otherUid]: params.otherPhoto || null,
       },
       unread: { [params.myUid]: 0 },
+      // Ouverture de la conversation = lecture : l'interlocuteur voit « Lu ».
+      readAt: { [params.myUid]: serverTimestamp() },
       updatedAt: serverTimestamp(),
       createdAt: serverTimestamp(),
     },
@@ -125,6 +129,10 @@ export function subscribeToChats(
           unread: data.unread?.[uid] || 0,
           lastMessage: data.lastMessage || null,
           updatedAt: data.updatedAt || null,
+          readAt:
+            data.readAt && typeof data.readAt === "object"
+              ? (data.readAt as Record<string, unknown>)
+              : {},
         } satisfies ChatListItem;
       });
       chats.sort((a, b) => {
@@ -218,13 +226,14 @@ export async function sendChatMessage(params: {
   });
 }
 
-/** Remet à zéro mon compteur de non-lus dans cette conversation. */
+/** Remet à zéro mon compteur de non-lus et note l'heure de lecture (accusé « Lu »). */
 export async function markChatAsRead(
   chatId: string,
   myUid: string,
 ): Promise<void> {
   await updateDoc(doc(db, CHATS_COLLECTION, chatId), {
     [`unread.${myUid}`]: 0,
+    [`readAt.${myUid}`]: serverTimestamp(),
   });
 }
 

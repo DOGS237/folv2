@@ -375,6 +375,9 @@
         "rulesHint": "The \"familyChats\" block of the Firestore rules is not published: the group chat cannot work."
     },
     "chat": {
+        "lu": "Read",
+        "sent": "Sent",
+        "luBy": "Read by",
         "title": "Messages",
         "subtitle": "Your private conversations, one person to another.",
         "back": "Back",
